@@ -1,7 +1,9 @@
 /* ==========================================================================
-   物帳本 (ItemLedger) PWA v1.5
-   - Daily-cost Item Ledger (per-day unit only)
+   物帳本 (ItemLedger) PWA v1.7
+   - Daily-cost Item Ledger + Item Usage Status & End Date
    - Independent Subscriptions Ledger (separate storage & stats)
+   - Editable / Deletable Custom Categories for Items & Subscriptions
+   - Gemini AI Icon Generator (referencing TransitTrip AI Settings)
    - Network-First SW + Independent version.json Update Checker
    ========================================================================== */
 
@@ -9,8 +11,8 @@
   'use strict';
 
   /* ----------------------------- App Version -------------------------------- */
-  const APP_VERSION = '1.6';
-  const APP_UPDATED_AT = '2026-11-28T22:48:00+08:00';
+  const APP_VERSION = '1.7';
+  const APP_UPDATED_AT = '2026-11-29T00:25:00+08:00';
 
   // Clean forced-reload query params from address bar on load
   try {
@@ -75,10 +77,10 @@
     { id: 'C3D0C3', name: '奶油青綠', family: '奶油綠色系', hex: '#C3D0C3' }
   ];
 
-  const ITEM_CATEGORIES = ['3C', '家電', '服飾', '包袋', '文具', '運動', '生活'];
+  const DEFAULT_ITEM_CATEGORIES = ['3C', '家電', '服飾', '包袋', '文具', '運動', '生活'];
   const ITEM_ICONS = ['📱', '✏️', '💻', '🎧', '📷', '⌚️', '🎒', '👟', '☕️', '📚', '🛋️', '🚲'];
 
-  const SUB_CATEGORIES = ['影音', '雲端', '音樂', 'AI', '軟體', '會員', '生活'];
+  const DEFAULT_SUB_CATEGORIES = ['影音', '雲端', '音樂', 'AI', '軟體', '會員', '生活'];
   const SUB_ICONS = ['📺', '☁️', '🎵', '🤖', '📱', '📰', '🎮', '💳', '✨', '🛡️', '📦', '🏋️'];
   const BILLING_CYCLES = ['weekly', 'monthly', 'quarterly', 'yearly'];
 
@@ -112,10 +114,53 @@
       per_quarter: '/季',
       days_owned: '持有天數',
       goal_reached_badge: '已達標',
+      item_in_use: '使用中',
+      item_stopped: '已停用',
+      field_usage_status: '使用狀態',
+      field_end_date: '結束使用日期',
+      meta_end_date: '結束使用日期',
+      item_stop_action: '結束使用（標記停用）',
+      item_resume_action: '恢復使用中',
+      toast_item_stopped: '已標記為停用並鎖定持有天數',
+      toast_item_resumed: '已恢復為使用中',
       empty_home_title: '目前沒有物品紀錄',
       empty_home_sub: '點擊右上角「+」新增你的第一件物品',
       add_first_item: '新增物品',
       load_sample: '載入範例物品',
+      // Categories management
+      cat_quick_label: '分類標籤',
+      cat_manage_btn: '刪除分類',
+      cat_done_btn: '完成',
+      cat_add_ph: '輸入新分類名稱',
+      cat_add_btn: '新增',
+      cat_added_toast: (c) => `已新增分類「${c}」`,
+      cat_exists_toast: '此分類已存在',
+      cat_deleted_toast: (c) => `已刪除分類「${c}」`,
+      cat_min_one_toast: '至少需保留一個分類',
+      cat_mgr_title: '分類管理',
+      cat_mgr_items_tab: '物品分類',
+      cat_mgr_subs_tab: '訂閱分類',
+      delete_short: '刪除',
+      // AI Icon
+      sec_ai: 'AI 功能',
+      ai_settings_btn: 'AI 功能設定',
+      ai_configured: '已設定',
+      ai_not_configured: '未設定',
+      ai_modal_title: 'AI 功能設定',
+      ai_key_label: 'Gemini API Key（僅保存在本機）',
+      ai_key_ph: '貼上 AQ.... 或 AIza... 開頭的金鑰',
+      ai_key_desc: '設定你自己的 Google AI Studio（Gemini）API Key 後，即可在新增／編輯「物品」或「訂閱」時，依名稱一鍵生成和紙低飽和扁平插畫風圖示。此金鑰僅保存在你的裝置本機，不會上傳到 GitHub，也不會匯出到 JSON 備份檔。',
+      ai_clear_key: '清除已儲存的金鑰',
+      ai_key_saved: '已儲存 Gemini API Key',
+      ai_key_cleared: '已清除 Gemini API Key',
+      ai_gen_btn: 'AI 依名稱生成圖示',
+      ai_generating: 'AI 生成中...',
+      ai_clear_icon: '改回使用 Emoji 圖示',
+      ai_need_name: '請先輸入名稱再生成 AI 圖示',
+      ai_need_key: '請先至「設定 → AI 功能設定」填寫 Gemini API Key',
+      ai_gen_success: (name) => `已為「${name}」生成 AI 插畫圖示`,
+      ai_quota_err: '目前 Gemini 免費方案配額暫時受限或已達上限，請稍後再試',
+      ai_call_err: (msg) => `Gemini API 呼叫失敗：${msg}`,
       // Subscriptions
       sub_monthly_total: '每月預估支出',
       sub_yearly_total: '每年預估支出',
@@ -170,12 +215,12 @@
       default_currency: '預設貨幣',
       app_language: '應用語言',
       lang_footnote: '切換語言後將立即套用至目前介面。',
-      sec_display: '介面顯示',
+      sec_display: '介面與分類',
       show_search_btn: '顯示搜尋按鈕',
       sec_backup: '資料備份',
       export_btn: '匯出',
       import_btn: '匯入',
-      backup_footnote: '將物品紀錄與訂閱紀錄一併匯出為 JSON 備份檔。匯入只會新增新紀錄，不會覆寫已有資料。',
+      backup_footnote: '將物品紀錄、訂閱紀錄與自訂分類一併匯出為 JSON 備份檔（不含 API Key）。匯入只會新增新紀錄，不會覆寫已有資料。',
       sec_update: '版本與更新',
       check_update_btn: '檢查更新',
       checking_update: '正在檢查更新...',
@@ -199,7 +244,6 @@
       field_price_ph: '輸入金額',
       field_date: '購入日期',
       sec_cat_icon: '分類與圖示',
-      field_custom_cat: '自訂分類',
       field_custom_icon: '自訂圖示（Emoji）',
       sec_color: '低飽和標籤配色',
       sec_goal: '目標設定',
@@ -214,7 +258,6 @@
       meta_goal_remain: '達標預估',
       goal_remain_days: (d) => `再持有 ${d} 天達標`,
       days_unit: '天',
-      items_unit: '件',
       delete_item: '刪除物品',
       confirm_delete_title: '刪除物品',
       confirm_delete_msg: (name) => `確定要永久刪除「${name}」嗎？此操作無法復原。`,
@@ -252,10 +295,51 @@
       per_quarter: '/季',
       days_owned: '持有天数',
       goal_reached_badge: '已达标',
+      item_in_use: '使用中',
+      item_stopped: '已停用',
+      field_usage_status: '使用状态',
+      field_end_date: '结束使用日期',
+      meta_end_date: '结束使用日期',
+      item_stop_action: '结束使用（标记停用）',
+      item_resume_action: '恢复使用中',
+      toast_item_stopped: '已标记为停用并锁定持有天数',
+      toast_item_resumed: '已恢复为使用中',
       empty_home_title: '目前没有物品记录',
       empty_home_sub: '点击右上角“+”添加你的第一件物品',
       add_first_item: '添加物品',
       load_sample: '载入示例物品',
+      cat_quick_label: '分类标签',
+      cat_manage_btn: '删除分类',
+      cat_done_btn: '完成',
+      cat_add_ph: '输入新分类名称',
+      cat_add_btn: '新增',
+      cat_added_toast: (c) => `已新增分类“${c}”`,
+      cat_exists_toast: '此分类已存在',
+      cat_deleted_toast: (c) => `已删除分类“${c}”`,
+      cat_min_one_toast: '至少需保留一个分类',
+      cat_mgr_title: '分类管理',
+      cat_mgr_items_tab: '物品分类',
+      cat_mgr_subs_tab: '订阅分类',
+      delete_short: '删除',
+      sec_ai: 'AI 功能',
+      ai_settings_btn: 'AI 功能设置',
+      ai_configured: '已设置',
+      ai_not_configured: '未设置',
+      ai_modal_title: 'AI 功能设置',
+      ai_key_label: 'Gemini API Key（仅保存在本机）',
+      ai_key_ph: '粘贴 AQ.... 或 AIza... 开头的密钥',
+      ai_key_desc: '设置你自己的 Google AI Studio（Gemini）API Key 后，即可在新增／编辑“物品”或“订阅”时，依名称一键生成和纸低饱和扁平插画风图标。此密钥仅保存在你的设备本机，不会上传到 GitHub，也不会导出到 JSON 备份文件。',
+      ai_clear_key: '清除已保存的密钥',
+      ai_key_saved: '已保存 Gemini API Key',
+      ai_key_cleared: '已清除 Gemini API Key',
+      ai_gen_btn: 'AI 依名称生成图标',
+      ai_generating: 'AI 生成中...',
+      ai_clear_icon: '改回使用 Emoji 图标',
+      ai_need_name: '请先输入名称再生成 AI 图标',
+      ai_need_key: '请先至“设置 → AI 功能设置”填写 Gemini API Key',
+      ai_gen_success: (name) => `已为“${name}”生成 AI 插画图标`,
+      ai_quota_err: '目前 Gemini 免费方案配额暂时受限或已达上限，请稍后再试',
+      ai_call_err: (msg) => `Gemini API 调用失败：${msg}`,
       sub_monthly_total: '每月预估支出',
       sub_yearly_total: '每年预估支出',
       sub_empty_title: '目前没有订阅记录',
@@ -307,12 +391,12 @@
       default_currency: '默认货币',
       app_language: '应用语言',
       lang_footnote: '切换语言后将立即生效。',
-      sec_display: '界面显示',
+      sec_display: '界面与分类',
       show_search_btn: '显示搜索按钮',
       sec_backup: '数据备份',
       export_btn: '导出',
       import_btn: '导入',
-      backup_footnote: '将物品记录与订阅记录一并导出为 JSON 备份文件。导入只会新增新记录，不会覆盖已有数据。',
+      backup_footnote: '将物品记录、订阅记录与自定义分类一并导出为 JSON 备份文件（不含 API Key）。导入只会新增新记录，不会覆盖已有数据。',
       sec_update: '版本与更新',
       check_update_btn: '检查更新',
       checking_update: '正在检查更新...',
@@ -335,7 +419,6 @@
       field_price_ph: '输入金额',
       field_date: '购入日期',
       sec_cat_icon: '分类与图标',
-      field_custom_cat: '自定义分类',
       field_custom_icon: '自定义图标（Emoji）',
       sec_color: '低饱和标签配色',
       sec_goal: '目标设置',
@@ -350,7 +433,6 @@
       meta_goal_remain: '达标预估',
       goal_remain_days: (d) => `再持有 ${d} 天达标`,
       days_unit: '天',
-      items_unit: '件',
       delete_item: '删除物品',
       confirm_delete_title: '删除物品',
       confirm_delete_msg: (name) => `确定要永久删除“${name}”吗？此操作无法撤销。`,
@@ -388,10 +470,51 @@
       per_quarter: '/qtr',
       days_owned: 'Days Owned',
       goal_reached_badge: 'Goal Met',
+      item_in_use: 'In Use',
+      item_stopped: 'Stopped',
+      field_usage_status: 'Usage Status',
+      field_end_date: 'End of Use Date',
+      meta_end_date: 'Ended On',
+      item_stop_action: 'Mark as Stopped',
+      item_resume_action: 'Mark as In Use',
+      toast_item_stopped: 'Item marked as stopped',
+      toast_item_resumed: 'Item restored to In Use',
       empty_home_title: 'No Items Yet',
       empty_home_sub: 'Tap "+" in the top-right to add your first item',
       add_first_item: 'Add Item',
       load_sample: 'Load Sample Items',
+      cat_quick_label: 'Categories',
+      cat_manage_btn: 'Delete',
+      cat_done_btn: 'Done',
+      cat_add_ph: 'New category name',
+      cat_add_btn: 'Add',
+      cat_added_toast: (c) => `Added category "${c}"`,
+      cat_exists_toast: 'Category already exists',
+      cat_deleted_toast: (c) => `Deleted category "${c}"`,
+      cat_min_one_toast: 'Keep at least one category',
+      cat_mgr_title: 'Manage Categories',
+      cat_mgr_items_tab: 'Item Categories',
+      cat_mgr_subs_tab: 'Sub Categories',
+      delete_short: 'Delete',
+      sec_ai: 'AI Features',
+      ai_settings_btn: 'AI Settings',
+      ai_configured: 'Configured',
+      ai_not_configured: 'Not Set',
+      ai_modal_title: 'AI Settings',
+      ai_key_label: 'Gemini API Key (Stored Locally Only)',
+      ai_key_ph: 'Paste key starting with AQ.... or AIza...',
+      ai_key_desc: 'Add your Google AI Studio (Gemini) API Key to generate custom Washi flat 2D illustration icons by item or subscription name. Your key stays strictly on this device and is never uploaded or exported.',
+      ai_clear_key: 'Clear Saved API Key',
+      ai_key_saved: 'Gemini API Key saved',
+      ai_key_cleared: 'Gemini API Key cleared',
+      ai_gen_btn: 'Generate Icon with AI',
+      ai_generating: 'Generating...',
+      ai_clear_icon: 'Switch back to Emoji',
+      ai_need_name: 'Enter a name before generating an AI icon',
+      ai_need_key: 'Set your Gemini API Key in Settings → AI Settings first',
+      ai_gen_success: (name) => `Generated AI icon for "${name}"`,
+      ai_quota_err: 'Gemini free-tier quota is temporarily limited. Please try again later.',
+      ai_call_err: (msg) => `Gemini API error: ${msg}`,
       sub_monthly_total: 'Est. Monthly',
       sub_yearly_total: 'Est. Yearly',
       sub_empty_title: 'No Subscriptions Yet',
@@ -443,12 +566,12 @@
       default_currency: 'Currency',
       app_language: 'Language',
       lang_footnote: 'Language changes apply immediately.',
-      sec_display: 'Display',
+      sec_display: 'Display & Categories',
       show_search_btn: 'Show Search Button',
       sec_backup: 'Backup & Restore',
       export_btn: 'Export',
       import_btn: 'Import',
-      backup_footnote: 'Export both items and subscriptions as JSON. Importing only adds new records without overwriting existing ones.',
+      backup_footnote: 'Export items, subscriptions, and custom categories as JSON (excludes API Key). Importing only adds new records without overwriting existing ones.',
       sec_update: 'Version & Updates',
       check_update_btn: 'Check for Updates',
       checking_update: 'Checking for updates...',
@@ -471,7 +594,6 @@
       field_price_ph: 'Enter amount',
       field_date: 'Purchase Date',
       sec_cat_icon: 'Category & Icon',
-      field_custom_cat: 'Custom Category',
       field_custom_icon: 'Custom Icon (Emoji)',
       sec_color: 'Muted Label Color',
       sec_goal: 'Daily Cost Goal',
@@ -486,7 +608,6 @@
       meta_goal_remain: 'Goal Progress',
       goal_remain_days: (d) => `${d} more days to goal`,
       days_unit: 'days',
-      items_unit: 'items',
       delete_item: 'Delete Item',
       confirm_delete_title: 'Delete Item',
       confirm_delete_msg: (name) => `Permanently delete "${name}"? This cannot be undone.`,
@@ -504,13 +625,18 @@
   /* ----------------------------- Storage Keys ------------------------------- */
   const STORAGE_ITEMS_KEY = 'washi_item_ledger_items_v1';
   const STORAGE_SUBS_KEY = 'washi_item_ledger_subs_v1';
+  const STORAGE_ITEM_CATS_KEY = 'washi_item_ledger_item_cats_v1';
+  const STORAGE_SUB_CATS_KEY = 'washi_item_ledger_sub_cats_v1';
   const STORAGE_SETTINGS_KEY = 'washi_item_ledger_settings_v1';
+  const GEMINI_KEY_STORAGE = 'itemledger_gemini_key_v1';
 
   /* ----------------------------- App State ---------------------------------- */
   const state = {
     activeTab: 'home',
     items: [],
     subscriptions: [],
+    itemCategories: [...DEFAULT_ITEM_CATEGORIES],
+    subCategories: [...DEFAULT_SUB_CATEGORIES],
     settings: {
       currencyCode: 'TWD',
       appLanguage: '繁體中文',
@@ -628,6 +754,340 @@
     return d;
   }
 
+  function sanitizeAiIcon(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw.type === 'image' && typeof raw.data === 'string' && raw.data.startsWith('data:image/')) {
+      return { type: 'image', data: raw.data, model: String(raw.model || '') };
+    }
+    if (raw.type === 'svg' && typeof raw.data === 'string') {
+      const clean = sanitizeSvgMarkup(raw.data);
+      if (clean) return { type: 'svg', data: clean, model: String(raw.model || '') };
+    }
+    return null;
+  }
+
+  function renderIconContent(record) {
+    const ai = record && record.aiIcon;
+    if (ai && ai.type === 'image' && ai.data && ai.data.startsWith('data:image/')) {
+      return `<img class="ai-icon-img" src="${escHtml(ai.data)}" alt="${escHtml(record.name || '')}" />`;
+    }
+    if (ai && ai.type === 'svg' && ai.data) {
+      return `<span class="ai-icon-svg">${ai.data}</span>`;
+    }
+    return escHtml((record && record.icon) || '📦');
+  }
+
+  /* ----------------------------- Gemini AI Icon Engine ---------------------- */
+  function getGeminiApiKey() {
+    try {
+      return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function setGeminiApiKey(key) {
+    try {
+      const clean = (key || '').trim();
+      if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
+      else localStorage.removeItem(GEMINI_KEY_STORAGE);
+      sessionStorage.removeItem('itemledger_skip_image_models');
+      sessionStorage.removeItem('itemledger_working_text_model');
+    } catch (_) {}
+  }
+
+  function sanitizeSvgMarkup(rawSvg) {
+    const match = String(rawSvg || '').match(/<svg[\s\S]*?<\/svg>/i);
+    if (!match) return null;
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(match[0], 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return null;
+    const svg = doc.querySelector('svg');
+    if (!svg) return null;
+    svg.querySelectorAll('script,foreignObject,iframe,object,embed,link,style').forEach((n) => n.remove());
+    svg.querySelectorAll('*').forEach((node) => {
+      [...node.attributes].forEach((attr) => {
+        const name = attr.name.toLowerCase();
+        const val = attr.value.toLowerCase();
+        if (name.startsWith('on') || val.includes('javascript:') || (name === 'href' && !val.startsWith('#'))) {
+          node.removeAttribute(attr.name);
+        }
+      });
+    });
+    if (!svg.getAttribute('viewBox')) svg.setAttribute('viewBox', '0 0 64 64');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    return svg.outerHTML;
+  }
+
+  function compressImageDataUrl(dataUrl, maxSize = 160, quality = 0.86) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = maxSize;
+          canvas.height = maxSize;
+          const ctx = canvas.getContext('2d');
+          // Center-crop square
+          const minDim = Math.min(img.width, img.height);
+          const sx = (img.width - minDim) / 2;
+          const sy = (img.height - minDim) / 2;
+          ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, maxSize, maxSize);
+          let out = canvas.toDataURL('image/webp', quality);
+          if (!out.startsWith('data:image/webp')) {
+            out = canvas.toDataURL('image/jpeg', quality);
+          }
+          resolve(out);
+        } catch (_) {
+          resolve(dataUrl);
+        }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  function parseModelVersionScore(name) {
+    const id = String(name || '').toLowerCase();
+    const m = id.match(/gemini-(\d+)(?:\.(\d+))?/);
+    const major = m ? parseInt(m[1], 10) : 0;
+    const minor = m && m[2] ? parseInt(m[2], 10) : 0;
+    let bonus = 0;
+    if (id.includes('flash')) bonus += 0.4;
+    if (id.includes('lite')) bonus -= 0.1;
+    if (id.includes('exp') || id.includes('preview')) bonus -= 0.05;
+    return major * 100 + minor + bonus;
+  }
+
+  function rankTextModelForFreeTier(name) {
+    const id = String(name || '').toLowerCase().replace(/^models\//, '');
+    const preferredOrder = [
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-flash-latest',
+      'gemini-flash-lite-latest',
+      'gemini-2.0-flash',
+      'gemini-2.0-flash-lite'
+    ];
+    const exactIdx = preferredOrder.indexOf(id);
+    if (exactIdx !== -1) return 2000 - exactIdx * 10;
+
+    const isFlash = id.includes('flash');
+    const isUnstable = id.includes('preview') || id.includes('exp') || id.includes('thinking');
+    const isPaidTier = id.includes('neon') || id.includes('pro') || id.includes('ultra');
+
+    if (isFlash && !isUnstable) return 1500 + parseModelVersionScore(id) * 0.1;
+    if (isFlash) return 1000 + parseModelVersionScore(id) * 0.1;
+    if (!isPaidTier) return 500 + parseModelVersionScore(id) * 0.1;
+    return parseModelVersionScore(id) * 0.1;
+  }
+
+  async function discoverGeminiModels(apiKey) {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey }
+    });
+    if (!res.ok) {
+      let detail = '';
+      try {
+        const j = await res.json();
+        detail = j?.error?.message || '';
+      } catch (_) {}
+      const err = new Error(detail || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    const json = await res.json();
+    const models = Array.isArray(json.models) ? json.models : [];
+    const usable = models.filter(
+      (m) =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes('generateContent') &&
+        typeof m.name === 'string' &&
+        m.name.toLowerCase().includes('gemini')
+    );
+
+    const imageModels = usable
+      .filter((m) => m.name.toLowerCase().includes('image'))
+      .sort((a, b) => parseModelVersionScore(b.name) - parseModelVersionScore(a.name))
+      .map((m) => m.name.replace(/^models\//, ''));
+
+    const textModels = usable
+      .filter((m) => {
+        const n = m.name.toLowerCase();
+        return (
+          !n.includes('image') &&
+          !n.includes('tts') &&
+          !n.includes('audio') &&
+          !n.includes('embedding') &&
+          !n.includes('vision') &&
+          !n.includes('robotics') &&
+          !n.includes('computer-use') &&
+          !n.includes('deep-research')
+        );
+      })
+      .sort((a, b) => rankTextModelForFreeTier(b.name) - rankTextModelForFreeTier(a.name))
+      .map((m) => m.name.replace(/^models\//, ''));
+
+    return { imageModels, textModels };
+  }
+
+  async function callGeminiEndpoint(baseUrl, modelId, apiKey, body, useQueryKey = false) {
+    const cleanId = modelId.replace(/^models\//, '');
+    const url = useQueryKey
+      ? `${baseUrl}/${encodeURIComponent(cleanId)}:generateContent?key=${encodeURIComponent(apiKey)}`
+      : `${baseUrl}/${encodeURIComponent(cleanId)}:generateContent`;
+    const headers = { 'Content-Type': 'application/json' };
+    if (!useQueryKey) headers['x-goog-api-key'] = apiKey;
+    return fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body)
+    });
+  }
+
+  async function generateAiIcon(name, kind, accentHex) {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) throw new Error(t('ai_need_name'));
+    const apiKey = getGeminiApiKey();
+    if (!apiKey) throw new Error(t('ai_need_key'));
+
+    const tint = safeHex(accentHex);
+    const kindHint = kind === 'sub' ? 'digital subscription service or app' : 'personal everyday item or gadget';
+
+    const imgPrompt = `Create a square 1:1 minimalist app icon illustration representing "${cleanName}" (${kindHint}).
+Strict style rules:
+1. Low-saturation muted Morandi pastel color palette harmonized with warm washi cream (#F5F1E8) and accent color ${tint}.
+2. Japanese & Korean cozy healing-style flat 2D vector illustration with simple, recognizable centered silhouette and generous breathing space.
+3. Strictly flat 2D finish: NO 3D rendering, NO photorealism, NO drop shadows, NO glossy reflections, NO text, NO letters, NO watermark.
+4. Soft solid pastel background harmonized with ${tint}, subject cleanly centered.`;
+
+    const svgPrompt = `Design a crisp minimalist square icon for "${cleanName}" (${kindHint}) as a single clean <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">...</svg>.
+Strict style rules:
+1. Japanese & Korean cozy healing-style flat 2D vector illustration with simple, immediately recognizable geometric shapes centered inside 64x64 with 8px padding.
+2. Low-saturation muted Morandi palette harmonized with warm washi paper (#F5F1E8), deep warm ink (#2E2C29), soft cream (#FDFBF7), and accent tint ${tint}.
+3. Transparent background (no outer full-bleed background rectangle), strictly flat 2D: NO gradients, NO shadows, NO filters, NO text elements.
+4. Output ONLY raw <svg>...</svg> markup with no markdown fences or commentary.`;
+
+    const AI_STUDIO_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const VERTEX_EXPRESS_BASE = 'https://aiplatform.googleapis.com/v1/publishers/google/models';
+
+    let imageModels = [];
+    let textModels = [];
+    let useVertexFallback = false;
+    let lastError = '';
+
+    try {
+      const discovered = await discoverGeminiModels(apiKey);
+      imageModels = discovered.imageModels;
+      textModels = discovered.textModels;
+    } catch (err) {
+      lastError = err.message || '';
+      if (apiKey.startsWith('AQ.')) {
+        useVertexFallback = true;
+      }
+    }
+
+    if (!imageModels.length) {
+      imageModels = ['gemini-2.5-flash-image', 'gemini-3.1-flash-image-preview'];
+    }
+    const freeTierFallbacks = [
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-flash-latest',
+      'gemini-2.0-flash',
+      'gemini-2.0-flash-lite'
+    ];
+    const mergedTextModels = [];
+    const rememberModel = (() => {
+      try { return sessionStorage.getItem('itemledger_working_text_model') || ''; } catch (_) { return ''; }
+    })();
+    [rememberModel, ...textModels, ...freeTierFallbacks].forEach((m) => {
+      if (m && !mergedTextModels.includes(m)) mergedTextModels.push(m);
+    });
+
+    const baseUrl = useVertexFallback ? VERTEX_EXPRESS_BASE : AI_STUDIO_BASE;
+    const useQueryKey = useVertexFallback;
+
+    // 1. Try image generation models first (skip immediately if free tier returns limit: 0)
+    const skipImg = (() => {
+      try { return sessionStorage.getItem('itemledger_skip_image_models') === '1'; } catch (_) { return false; }
+    })();
+
+    if (!skipImg) {
+      for (const modelId of imageModels.slice(0, 2)) {
+        try {
+          const imgRes = await callGeminiEndpoint(
+            baseUrl,
+            modelId,
+            apiKey,
+            {
+              contents: [{ role: 'user', parts: [{ text: imgPrompt }] }],
+              generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
+            },
+            useQueryKey
+          );
+          if (imgRes.ok) {
+            const imgJson = await imgRes.json();
+            const parts = imgJson?.candidates?.[0]?.content?.parts || [];
+            const imgPart = parts.find((p) => p.inlineData && p.inlineData.data);
+            if (imgPart) {
+              const mime = imgPart.inlineData.mimeType || 'image/png';
+              const compressed = await compressImageDataUrl(`data:${mime};base64,${imgPart.inlineData.data}`, 160, 0.86);
+              return { type: 'image', data: compressed, model: modelId };
+            }
+          } else {
+            const j = await imgRes.json().catch(() => ({}));
+            const msg = j?.error?.message || `HTTP ${imgRes.status}`;
+            lastError = msg;
+            if (imgRes.status === 429 && /limit:\s*0|free_tier/i.test(msg)) {
+              try { sessionStorage.setItem('itemledger_skip_image_models', '1'); } catch (_) {}
+              break;
+            }
+          }
+        } catch (e) {
+          lastError = e.message || lastError;
+        }
+      }
+    }
+
+    // 2. Fallback to Free-Tier Flash text model for crisp flat SVG icon
+    for (const modelId of mergedTextModels.slice(0, 10)) {
+      try {
+        const svgRes = await callGeminiEndpoint(
+          baseUrl,
+          modelId,
+          apiKey,
+          {
+            contents: [{ role: 'user', parts: [{ text: svgPrompt }] }]
+          },
+          useQueryKey
+        );
+        if (svgRes.ok) {
+          const svgJson = await svgRes.json();
+          const rawText = (svgJson?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n');
+          const cleanSvg = sanitizeSvgMarkup(rawText);
+          if (cleanSvg) {
+            try { sessionStorage.setItem('itemledger_working_text_model', modelId); } catch (_) {}
+            return { type: 'svg', data: cleanSvg, model: modelId };
+          }
+        } else {
+          const j = await svgRes.json().catch(() => ({}));
+          lastError = j?.error?.message || `HTTP ${svgRes.status}`;
+        }
+      } catch (e) {
+        lastError = e.message || lastError;
+      }
+    }
+
+    if (/quota|rate-limit|limit:\s*0|429/i.test(lastError)) {
+      throw new Error(t('ai_quota_err'));
+    }
+    throw new Error(t('ai_call_err', lastError || 'API Key'));
+  }
+
   /* ----------------------------- Currency Format ---------------------------- */
   function getCurrencySymbol() {
     switch (state.settings.currencyCode) {
@@ -656,22 +1116,25 @@
     return `${getCurrencySymbol()}${formatted}`;
   }
 
-  /* ----------------------------- Item Metrics (Daily Only) ------------------ */
+  /* ----------------------------- Item Metrics (Daily Only + End Date) ------- */
   function getItemMetrics(item) {
     const now = new Date();
     const purchaseDate = new Date(item.purchaseDate);
-    const daysOwned = Math.max(1, diffCalendarDays(purchaseDate, now) + 1);
+    const isInUse = item.isInUse !== false;
+    const effectiveEnd = !isInUse && item.endDate ? new Date(item.endDate) : now;
+    const daysOwned = Math.max(1, diffCalendarDays(purchaseDate, effectiveEnd) + 1);
     const price = Number(item.price) || 0;
     const dailyCost = price / daysOwned;
     const target = item.targetDailyCost != null && item.targetDailyCost > 0 ? Number(item.targetDailyCost) : null;
     const isGoalReached = target !== null && dailyCost <= target;
     let remainingDaysToGoal = 0;
-    if (target !== null && !isGoalReached) {
+    if (target !== null && !isGoalReached && isInUse) {
       const neededTotalDays = Math.ceil(price / target);
       remainingDaysToGoal = Math.max(1, neededTotalDays - daysOwned);
     }
 
     return {
+      isInUse,
       daysOwned,
       dailyCost,
       isGoalReached,
@@ -701,7 +1164,6 @@
     const yearlyEquivalent = monthlyEquivalent * 12;
     const dailyEquivalent = yearlyEquivalent / 365;
 
-    // Auto-roll nextBillingDate forward if in the past so countdown stays fresh
     const today = startOfLocalDay(new Date());
     let nextDate = startOfLocalDay(sub.nextBillingDate || new Date());
     let guard = 0;
@@ -737,14 +1199,18 @@
   /* ----------------------------- Persistence -------------------------------- */
   function normalizeItem(raw) {
     const targetRaw = raw.targetDailyCost != null ? raw.targetDailyCost : raw.targetCostPerUse;
+    const isInUse = raw.isInUse !== undefined ? Boolean(raw.isInUse) : true;
     return {
       id: typeof raw.id === 'string' && raw.id ? raw.id : generateUUID(),
       name: String(raw.name || '').trim() || 'Untitled',
       price: Number(raw.price) || 0,
       category: String(raw.category || '3C').trim() || '3C',
       icon: String(raw.icon || '📱').trim() || '📱',
+      aiIcon: sanitizeAiIcon(raw.aiIcon),
       colorHex: safeHex(raw.colorHex),
       purchaseDate: raw.purchaseDate ? new Date(raw.purchaseDate).toISOString() : new Date().toISOString(),
+      isInUse,
+      endDate: !isInUse && raw.endDate ? new Date(raw.endDate).toISOString() : null,
       targetDailyCost: targetRaw != null && Number(targetRaw) > 0 ? Number(targetRaw) : null
     };
   }
@@ -758,12 +1224,27 @@
       billingCycle: cycle,
       category: String(raw.category || '影音').trim() || '影音',
       icon: String(raw.icon || '📺').trim() || '📺',
+      aiIcon: sanitizeAiIcon(raw.aiIcon),
       colorHex: safeHex(raw.colorHex),
       nextBillingDate: raw.nextBillingDate ? new Date(raw.nextBillingDate).toISOString() : new Date().toISOString(),
       isActive: raw.isActive !== undefined ? Boolean(raw.isActive) : true,
       note: String(raw.note || '').trim(),
       createdAt: raw.createdAt ? new Date(raw.createdAt).toISOString() : new Date().toISOString()
     };
+  }
+
+  function normalizeCategoryList(raw, fallback) {
+    if (!Array.isArray(raw)) return [...fallback];
+    const seen = new Set();
+    const out = [];
+    for (const item of raw) {
+      const clean = String(item || '').trim();
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        out.push(clean);
+      }
+    }
+    return out.length > 0 ? out : [...fallback];
   }
 
   function loadState() {
@@ -779,9 +1260,7 @@
       const rawItems = localStorage.getItem(STORAGE_ITEMS_KEY);
       if (rawItems) {
         const parsed = JSON.parse(rawItems);
-        if (Array.isArray(parsed)) {
-          state.items = parsed.map(normalizeItem);
-        }
+        if (Array.isArray(parsed)) state.items = parsed.map(normalizeItem);
       }
     } catch (_) {}
 
@@ -789,29 +1268,64 @@
       const rawSubs = localStorage.getItem(STORAGE_SUBS_KEY);
       if (rawSubs) {
         const parsed = JSON.parse(rawSubs);
-        if (Array.isArray(parsed)) {
-          state.subscriptions = parsed.map(normalizeSub);
-        }
+        if (Array.isArray(parsed)) state.subscriptions = parsed.map(normalizeSub);
       }
+    } catch (_) {}
+
+    try {
+      const rawItemCats = localStorage.getItem(STORAGE_ITEM_CATS_KEY);
+      if (rawItemCats) state.itemCategories = normalizeCategoryList(JSON.parse(rawItemCats), DEFAULT_ITEM_CATEGORIES);
+    } catch (_) {}
+
+    try {
+      const rawSubCats = localStorage.getItem(STORAGE_SUB_CATS_KEY);
+      if (rawSubCats) state.subCategories = normalizeCategoryList(JSON.parse(rawSubCats), DEFAULT_SUB_CATEGORIES);
     } catch (_) {}
   }
 
   function saveItems() {
-    try {
-      localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(state.items));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(state.items)); } catch (_) {}
   }
 
   function saveSubscriptions() {
+    try { localStorage.setItem(STORAGE_SUBS_KEY, JSON.stringify(state.subscriptions)); } catch (_) {}
+  }
+
+  function saveCategories() {
     try {
-      localStorage.setItem(STORAGE_SUBS_KEY, JSON.stringify(state.subscriptions));
+      localStorage.setItem(STORAGE_ITEM_CATS_KEY, JSON.stringify(state.itemCategories));
+      localStorage.setItem(STORAGE_SUB_CATS_KEY, JSON.stringify(state.subCategories));
     } catch (_) {}
   }
 
   function saveSettings() {
-    try {
-      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings)); } catch (_) {}
+  }
+
+  function addCategory(kind, name) {
+    const clean = String(name || '').trim();
+    if (!clean) return { ok: false, reason: 'empty' };
+    const list = kind === 'sub' ? state.subCategories : state.itemCategories;
+    if (list.includes(clean)) return { ok: false, reason: 'exists' };
+    list.push(clean);
+    saveCategories();
+    return { ok: true, value: clean };
+  }
+
+  function deleteCategory(kind, name) {
+    const list = kind === 'sub' ? state.subCategories : state.itemCategories;
+    if (list.length <= 1) return { ok: false, reason: 'min_one' };
+    const idx = list.indexOf(name);
+    if (idx === -1) return { ok: false, reason: 'missing' };
+    list.splice(idx, 1);
+    saveCategories();
+    if (kind === 'sub' && state.subs.selectedCategory === name) {
+      state.subs.selectedCategory = '__ALL__';
+    }
+    if (kind === 'item' && state.home.selectedCategory === name) {
+      state.home.selectedCategory = '__ALL__';
+    }
+    return { ok: true };
   }
 
   /* ----------------------------- Sample Data -------------------------------- */
@@ -824,8 +1338,11 @@
         price: 35900,
         category: '3C',
         icon: '💻',
+        aiIcon: null,
         colorHex: '#A8BAC2',
         purchaseDate: daysAgo(210),
+        isInUse: true,
+        endDate: null,
         targetDailyCost: 180
       },
       {
@@ -834,8 +1351,11 @@
         price: 7490,
         category: '3C',
         icon: '🎧',
+        aiIcon: null,
         colorHex: '#A9B6A0',
         purchaseDate: daysAgo(320),
+        isInUse: true,
+        endDate: null,
         targetDailyCost: 30
       },
       {
@@ -844,8 +1364,11 @@
         price: 3280,
         category: '生活',
         icon: '☕️',
+        aiIcon: null,
         colorHex: '#C4AE91',
         purchaseDate: daysAgo(95),
+        isInUse: true,
+        endDate: null,
         targetDailyCost: 40
       },
       {
@@ -854,8 +1377,11 @@
         price: 2650,
         category: '包袋',
         icon: '🎒',
+        aiIcon: null,
         colorHex: '#C6A3A2',
         purchaseDate: daysAgo(140),
+        isInUse: true,
+        endDate: null,
         targetDailyCost: 20
       }
     ];
@@ -875,6 +1401,7 @@
         billingCycle: 'monthly',
         category: '雲端',
         icon: '☁️',
+        aiIcon: null,
         colorHex: '#A8BAC2',
         nextBillingDate: daysAhead(5),
         isActive: true,
@@ -888,6 +1415,7 @@
         billingCycle: 'monthly',
         category: '音樂',
         icon: '🎵',
+        aiIcon: null,
         colorHex: '#A9B6A0',
         nextBillingDate: daysAhead(12),
         isActive: true,
@@ -901,6 +1429,7 @@
         billingCycle: 'yearly',
         category: '影音',
         icon: '📺',
+        aiIcon: null,
         colorHex: '#C6A3A2',
         nextBillingDate: daysAhead(48),
         isActive: true,
@@ -949,11 +1478,14 @@
     arrowDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`,
     tray: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>`,
     chevronsUpDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>`,
+    chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`,
     check: `<svg class="popover-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
     search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.65" y1="16.65" x2="21" y2="21"></line></svg>`,
     closeX: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`,
     dollar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 1.5 5 4.5a2.5 2.5 0 0 1-5 0"></path><line x1="12" y1="6.5" x2="12" y2="17.5"></line></svg>`,
     globe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"></path></svg>`,
+    tag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>`,
+    sparkle: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z"/></svg>`,
     upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>`,
     download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`,
     refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>`,
@@ -985,9 +1517,7 @@
       const tab = btn.dataset.tab;
       btn.classList.toggle('active', tab === state.activeTab);
       const span = btn.querySelector('span');
-      if (span && span.dataset.i18n) {
-        span.textContent = t(span.dataset.i18n);
-      }
+      if (span && span.dataset.i18n) span.textContent = t(span.dataset.i18n);
     });
 
     el.viewHome.classList.toggle('active', state.activeTab === 'home');
@@ -1036,7 +1566,10 @@
   function renderHome() {
     const filtered = getHomeFilteredItems();
     const totalAssets = filtered.reduce((acc, i) => acc + i.price, 0);
-    const estDailyCost = filtered.reduce((acc, i) => acc + getItemMetrics(i).dailyCost, 0);
+    // Ongoing daily cost counts items currently in use
+    const estDailyCost = filtered
+      .filter((i) => i.isInUse !== false)
+      .reduce((acc, i) => acc + getItemMetrics(i).dailyCost, 0);
 
     let html = '';
 
@@ -1104,13 +1637,14 @@
       for (const item of filtered) {
         const m = getItemMetrics(item);
         html += `
-          <button type="button" class="item-row-card" data-item-id="${escHtml(item.id)}">
+          <button type="button" class="item-row-card ${m.isInUse ? '' : 'is-paused'}" data-item-id="${escHtml(item.id)}">
             <div class="item-icon-box" style="background-color: ${hexToRgba(item.colorHex, 0.28)};">
-              ${escHtml(item.icon)}
+              ${renderIconContent(item)}
             </div>
             <div class="item-info">
               <div class="item-title-line">
                 <span class="item-name">${escHtml(item.name)}</span>
+                ${!m.isInUse ? `<span class="paused-badge">${escHtml(t('item_stopped'))}</span>` : ''}
                 ${m.isGoalReached ? `<span class="goal-badge">✓ ${escHtml(t('goal_reached_badge'))}</span>` : ''}
               </div>
               <div class="item-price">${escHtml(formatWhole(item.price))}</div>
@@ -1274,7 +1808,7 @@
         html += `
           <button type="button" class="item-row-card ${sub.isActive ? '' : 'is-paused'}" data-sub-id="${escHtml(sub.id)}">
             <div class="item-icon-box" style="background-color: ${hexToRgba(sub.colorHex, 0.28)};">
-              ${escHtml(sub.icon)}
+              ${renderIconContent(sub)}
             </div>
             <div class="item-info">
               <div class="item-title-line">
@@ -1398,7 +1932,7 @@
           lowestDailyItem
             ? `<button type="button" class="best-item-row" id="btnBestItem" data-item-id="${escHtml(lowestDailyItem.id)}">
                  <div class="item-icon-box sm" style="background-color: ${hexToRgba(lowestDailyItem.colorHex, 0.28)};">
-                   ${escHtml(lowestDailyItem.icon)}
+                   ${renderIconContent(lowestDailyItem)}
                  </div>
                  <span class="best-item-name">${escHtml(lowestDailyItem.name)}</span>
                  <span class="best-item-cost">${escHtml(formatDecimal(lowestDailyVal))}${escHtml(t('per_day'))}</span>
@@ -1476,6 +2010,7 @@
   /* ----------------------------- Render Settings ---------------------------- */
   function renderSettings() {
     const s = state.settings;
+    const hasAiKey = Boolean(getGeminiApiKey());
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
@@ -1510,9 +2045,24 @@
       </div>
       <div class="settings-footnote">${escHtml(t('lang_footnote'))}</div>
 
+      <div class="settings-section-header">${escHtml(t('sec_ai'))}</div>
+      <div class="washi-card pad-16">
+        <button type="button" class="settings-row" id="btnAiSettings" style="padding:0;">
+          <div class="icon-badge" style="background-color: var(--accent-rose);">${ICONS.sparkle}</div>
+          <span class="settings-label">${escHtml(t('ai_settings_btn'))}</span>
+          <span class="${hasAiKey ? 'status-pill-ok' : 'version-pill'}">${escHtml(hasAiKey ? t('ai_configured') : t('ai_not_configured'))}</span>
+        </button>
+      </div>
+
       <div class="settings-section-header">${escHtml(t('sec_display'))}</div>
       <div class="washi-card pad-16">
-        <div class="settings-row" style="padding:0;">
+        <button type="button" class="settings-row" id="btnCatManager">
+          <div class="icon-badge" style="background-color: var(--accent-oat);">${ICONS.tag}</div>
+          <span class="settings-label">${escHtml(t('cat_mgr_title'))}</span>
+          <span style="width:16px; height:16px; color:var(--text-secondary); display:inline-flex;">${ICONS.chevronRight}</span>
+        </button>
+        <div class="settings-divider"></div>
+        <div class="settings-row">
           <div class="icon-badge" style="background-color: var(--accent-sage);">${ICONS.search}</div>
           <span class="settings-label">${escHtml(t('show_search_btn'))}</span>
           <label class="ios-switch">
@@ -1577,6 +2127,9 @@
       renderAll();
     });
 
+    document.getElementById('btnAiSettings')?.addEventListener('click', openAiKeySheet);
+    document.getElementById('btnCatManager')?.addEventListener('click', () => openCategoryManagerSheet('item'));
+
     document.getElementById('chkShowSearch')?.addEventListener('change', (e) => {
       state.settings.showSearchButton = e.target.checked;
       if (!e.target.checked) {
@@ -1606,6 +2159,147 @@
     renderSettings();
   }
 
+  /* ----------------------------- AI Key Settings Sheet ---------------------- */
+  function openAiKeySheet() {
+    const currentKey = getGeminiApiKey();
+    state.sheet = { type: 'ai-settings' };
+
+    el.sheetContainer.innerHTML = `
+      <div class="sheet-header">
+        <button type="button" class="sheet-action-btn" id="btnSheetClose">${escHtml(t('cancel'))}</button>
+        <h2 class="sheet-title">${escHtml(t('ai_modal_title'))}</h2>
+        <button type="button" class="sheet-action-btn primary" id="btnSaveAiKey">${escHtml(t('save'))}</button>
+      </div>
+      <div class="sheet-body">
+        <div class="washi-card pad-16 form-group">
+          <div class="form-field">
+            <label for="inpGeminiKey">${escHtml(t('ai_key_label'))}</label>
+            <input id="inpGeminiKey" class="form-input" type="password" value="${escHtml(currentKey)}" placeholder="${escHtml(t('ai_key_ph'))}" autocomplete="off" />
+          </div>
+          <div class="settings-desc" style="margin-top:0; font-size:13px; line-height:1.6;">
+            ${escHtml(t('ai_key_desc'))}
+          </div>
+        </div>
+        ${
+          currentKey
+            ? `<button type="button" class="btn-danger-text" id="btnClearAiKey">${escHtml(t('ai_clear_key'))}</button>`
+            : ''
+        }
+      </div>
+    `;
+
+    el.sheetBackdrop.classList.remove('hidden');
+    el.sheetContainer.classList.remove('hidden');
+
+    document.getElementById('btnSheetClose')?.addEventListener('click', closeSheet);
+    document.getElementById('btnClearAiKey')?.addEventListener('click', () => {
+      const inp = document.getElementById('inpGeminiKey');
+      if (inp) inp.value = '';
+    });
+    document.getElementById('btnSaveAiKey')?.addEventListener('click', () => {
+      const val = (document.getElementById('inpGeminiKey')?.value || '').trim();
+      setGeminiApiKey(val);
+      closeSheet();
+      renderSettings();
+      showToast(val ? t('ai_key_saved') : t('ai_key_cleared'));
+    });
+  }
+
+  /* ----------------------------- Category Manager Sheet --------------------- */
+  function openCategoryManagerSheet(initialKind = 'item') {
+    let activeKind = initialKind;
+    state.sheet = { type: 'cat-manager' };
+
+    el.sheetContainer.innerHTML = `
+      <div class="sheet-header">
+        <button type="button" class="sheet-action-btn" id="btnSheetClose">${escHtml(t('close'))}</button>
+        <h2 class="sheet-title">${escHtml(t('cat_mgr_title'))}</h2>
+        <span style="width:40px;"></span>
+      </div>
+      <div class="sheet-body">
+        <div class="segmented-control" id="segCatMgr">
+          <button type="button" class="segmented-option ${activeKind === 'item' ? 'active' : ''}" data-kind="item">${escHtml(t('cat_mgr_items_tab'))}</button>
+          <button type="button" class="segmented-option ${activeKind === 'sub' ? 'active' : ''}" data-kind="sub">${escHtml(t('cat_mgr_subs_tab'))}</button>
+        </div>
+
+        <div class="washi-card pad-16 form-group">
+          <div class="inline-add-row">
+            <input id="inpCatMgrNew" class="form-input" type="text" placeholder="${escHtml(t('cat_add_ph'))}" />
+            <button type="button" class="inline-add-btn" id="btnCatMgrAdd">${escHtml(t('cat_add_btn'))}</button>
+          </div>
+          <div class="cat-list-manage" id="catMgrList"></div>
+        </div>
+      </div>
+    `;
+
+    const renderList = () => {
+      const list = activeKind === 'sub' ? state.subCategories : state.itemCategories;
+      const box = document.getElementById('catMgrList');
+      if (!box) return;
+      box.innerHTML = list
+        .map(
+          (cat) => `
+            <div class="cat-manage-item">
+              <span>${escHtml(cat)}</span>
+              <button type="button" class="cat-manage-del" data-del-cat="${escHtml(cat)}">${escHtml(t('delete_short'))}</button>
+            </div>
+          `
+        )
+        .join('');
+
+      box.querySelectorAll('[data-del-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const name = btn.dataset.delCat;
+          const res = deleteCategory(activeKind, name);
+          if (!res.ok) {
+            if (res.reason === 'min_one') showToast(t('cat_min_one_toast'));
+            return;
+          }
+          renderList();
+          renderAll();
+          showToast(t('cat_deleted_toast', name));
+        });
+      });
+    };
+
+    const doAdd = () => {
+      const inp = document.getElementById('inpCatMgrNew');
+      const val = (inp?.value || '').trim();
+      if (!val) return;
+      const res = addCategory(activeKind, val);
+      if (!res.ok) {
+        if (res.reason === 'exists') showToast(t('cat_exists_toast'));
+        return;
+      }
+      inp.value = '';
+      renderList();
+      renderAll();
+      showToast(t('cat_added_toast', val));
+    };
+
+    renderList();
+    el.sheetBackdrop.classList.remove('hidden');
+    el.sheetContainer.classList.remove('hidden');
+
+    document.getElementById('btnSheetClose')?.addEventListener('click', closeSheet);
+    document.getElementById('btnCatMgrAdd')?.addEventListener('click', doAdd);
+    document.getElementById('inpCatMgrNew')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        doAdd();
+      }
+    });
+    el.sheetContainer.querySelectorAll('#segCatMgr .segmented-option').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeKind = btn.dataset.kind;
+        el.sheetContainer.querySelectorAll('#segCatMgr .segmented-option').forEach((b) => {
+          b.classList.toggle('active', b.dataset.kind === activeKind);
+        });
+        renderList();
+      });
+    });
+  }
+
   /* ----------------------------- Check for Updates -------------------------- */
   async function checkForUpdates() {
     if (state.updateCheck.checking) return;
@@ -1631,7 +2325,6 @@
         renderSettings();
         showToast(msg, 3500);
 
-        // Unregister all Service Workers
         if ('serviceWorker' in navigator) {
           try {
             const regs = await navigator.serviceWorker.getRegistrations();
@@ -1639,7 +2332,6 @@
           } catch (_) {}
         }
 
-        // Clear all Cache Storage entries
         if ('caches' in window) {
           try {
             const keys = await caches.keys();
@@ -1713,6 +2405,164 @@
     el.popoverMenu.classList.add('hidden');
   }
 
+  /* ----------------------------- Shared Form Helper: Category + AI Icon ----- */
+  function bindCategoryAndIconControls({ kind, draft, getNameFn, syncVisualFn }) {
+    let manageCats = false;
+    let isGenerating = false;
+
+    const renderCategoryChips = () => {
+      const list = kind === 'sub' ? state.subCategories : state.itemCategories;
+      const chipBox = document.getElementById('catChipList');
+      if (!chipBox) return;
+
+      chipBox.innerHTML = list
+        .map(
+          (cat) => `
+            <button type="button" class="chip-btn" data-quick-cat="${escHtml(cat)}">
+              <span>${escHtml(cat)}</span>
+              ${manageCats ? `<span class="chip-del-x" data-del-chip="${escHtml(cat)}" aria-label="刪除分類">✕</span>` : ''}
+            </button>
+          `
+        )
+        .join('');
+
+      chipBox.querySelectorAll('[data-quick-cat]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const cat = btn.dataset.quickCat;
+          if (manageCats && e.target.closest('[data-del-chip]')) {
+            e.stopPropagation();
+            const res = deleteCategory(kind, cat);
+            if (!res.ok) {
+              if (res.reason === 'min_one') showToast(t('cat_min_one_toast'));
+              return;
+            }
+            const nextList = kind === 'sub' ? state.subCategories : state.itemCategories;
+            if (draft.category === cat) draft.category = nextList[0] || t('uncategorized');
+            renderCategoryChips();
+            syncVisualFn();
+            showToast(t('cat_deleted_toast', cat));
+            return;
+          }
+          if (manageCats) return;
+          draft.category = cat;
+          syncVisualFn();
+        });
+      });
+
+      syncVisualFn();
+    };
+
+    const updateIconPreview = () => {
+      const box = document.getElementById('iconPreviewBox');
+      if (box) {
+        box.style.backgroundColor = hexToRgba(draft.colorHex, 0.28);
+        box.innerHTML = renderIconContent({ name: getNameFn(), icon: draft.icon, aiIcon: draft.aiIcon });
+      }
+      const clearBtn = document.getElementById('btnClearAiIcon');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !draft.aiIcon);
+    };
+
+    renderCategoryChips();
+    updateIconPreview();
+
+    const manageBtn = document.getElementById('btnToggleCatManage');
+    manageBtn?.addEventListener('click', () => {
+      manageCats = !manageCats;
+      manageBtn.classList.toggle('active', manageCats);
+      manageBtn.textContent = manageCats ? t('cat_done_btn') : t('cat_manage_btn');
+      renderCategoryChips();
+    });
+
+    const doAddCategory = () => {
+      const inp = document.getElementById('inpNewCat');
+      const val = (inp?.value || '').trim();
+      if (!val) return;
+      const res = addCategory(kind, val);
+      if (!res.ok) {
+        if (res.reason === 'exists') {
+          draft.category = val;
+          syncVisualFn();
+          showToast(t('cat_exists_toast'));
+        }
+        return;
+      }
+      draft.category = val;
+      inp.value = '';
+      renderCategoryChips();
+      showToast(t('cat_added_toast', val));
+    };
+
+    document.getElementById('btnAddNewCat')?.addEventListener('click', doAddCategory);
+    document.getElementById('inpNewCat')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        doAddCategory();
+      }
+    });
+
+    // Emoji quick selection clears AI icon and updates preview in-place
+    el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.icon = btn.dataset.quickIcon;
+        draft.aiIcon = null;
+        const inp = document.getElementById('inpFormIcon');
+        if (inp) inp.value = draft.icon;
+        updateIconPreview();
+        syncVisualFn();
+      });
+    });
+
+    document.getElementById('inpFormIcon')?.addEventListener('input', (e) => {
+      draft.icon = e.target.value;
+      draft.aiIcon = null;
+      updateIconPreview();
+      syncVisualFn();
+    });
+
+    document.getElementById('btnClearAiIcon')?.addEventListener('click', () => {
+      draft.aiIcon = null;
+      updateIconPreview();
+    });
+
+    document.getElementById('btnGenAiIcon')?.addEventListener('click', async () => {
+      if (isGenerating) return;
+      const targetName = getNameFn().trim();
+      if (!targetName) {
+        showToast(t('ai_need_name'));
+        return;
+      }
+      if (!getGeminiApiKey()) {
+        showToast(t('ai_need_key'), 3000);
+        return;
+      }
+
+      isGenerating = true;
+      const btn = document.getElementById('btnGenAiIcon');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spin-icon" style="display:inline-flex;">${ICONS.refresh}</span><span>${escHtml(t('ai_generating'))}</span>`;
+      }
+
+      try {
+        const result = await generateAiIcon(targetName, kind, draft.colorHex);
+        draft.aiIcon = result;
+        updateIconPreview();
+        showToast(t('ai_gen_success', targetName));
+      } catch (err) {
+        showToast(err?.message || t('ai_quota_err'), 3400);
+      } finally {
+        isGenerating = false;
+        const btnNow = document.getElementById('btnGenAiIcon');
+        if (btnNow) {
+          btnNow.disabled = false;
+          btnNow.innerHTML = `${ICONS.sparkle}<span>${escHtml(t('ai_gen_btn'))}</span>`;
+        }
+      }
+    });
+
+    return { updateIconPreview, renderCategoryChips };
+  }
+
   /* ----------------------------- Item Detail & Form Sheets ------------------ */
   function openItemDetailSheet(itemId) {
     const item = state.items.find((x) => x.id === itemId);
@@ -1729,11 +2579,12 @@
       <div class="sheet-body">
         <div class="washi-card detail-hero">
           <div class="item-icon-box lg" style="background-color: ${hexToRgba(item.colorHex, 0.32)};">
-            ${escHtml(item.icon)}
+            ${renderIconContent(item)}
           </div>
           <h3 class="detail-name">${escHtml(item.name)}</h3>
           <div class="detail-pills">
             <span class="detail-pill">${escHtml(item.category)}</span>
+            <span class="detail-pill ${m.isInUse ? 'reached' : ''}">${escHtml(m.isInUse ? t('item_in_use') : t('item_stopped'))}</span>
             ${m.isGoalReached ? `<span class="detail-pill reached">✓ ${escHtml(t('goal_reached_badge'))}</span>` : ''}
           </div>
         </div>
@@ -1759,13 +2610,21 @@
             <strong>${escHtml(formatDisplayDate(item.purchaseDate))}</strong>
           </div>
           ${
+            !m.isInUse && item.endDate
+              ? `<div class="detail-meta-row">
+                   <span>${escHtml(t('meta_end_date'))}</span>
+                   <strong>${escHtml(formatDisplayDate(item.endDate))}</strong>
+                 </div>`
+              : ''
+          }
+          ${
             item.targetDailyCost
               ? `<div class="detail-meta-row">
                    <span>${escHtml(t('meta_target_daily'))}</span>
                    <strong>${escHtml(formatDecimal(item.targetDailyCost))}${escHtml(t('per_day'))}</strong>
                  </div>
                  ${
-                   !m.isGoalReached
+                   !m.isGoalReached && m.isInUse
                      ? `<div class="detail-meta-row">
                           <span>${escHtml(t('meta_goal_remain'))}</span>
                           <strong>${escHtml(t('goal_remain_days', m.remainingDaysToGoal))}</strong>
@@ -1775,6 +2634,11 @@
               : ''
           }
         </div>
+
+        <button type="button" class="btn-secondary-full" id="btnToggleItemInUse">
+          <span style="width:18px; height:18px; display:inline-flex;">${m.isInUse ? ICONS.pause : ICONS.play}</span>
+          <span>${escHtml(m.isInUse ? t('item_stop_action') : t('item_resume_action'))}</span>
+        </button>
 
         <button type="button" class="btn-danger-text" id="btnDeleteItem">
           ${escHtml(t('delete_item'))}
@@ -1787,6 +2651,20 @@
 
     document.getElementById('btnSheetClose')?.addEventListener('click', closeSheet);
     document.getElementById('btnSheetEdit')?.addEventListener('click', () => openItemFormSheet(item.id));
+    document.getElementById('btnToggleItemInUse')?.addEventListener('click', () => {
+      if (item.isInUse !== false) {
+        item.isInUse = false;
+        item.endDate = new Date().toISOString();
+        showToast(t('toast_item_stopped'));
+      } else {
+        item.isInUse = true;
+        item.endDate = null;
+        showToast(t('toast_item_resumed'));
+      }
+      saveItems();
+      renderAll();
+      openItemDetailSheet(item.id);
+    });
     document.getElementById('btnDeleteItem')?.addEventListener('click', () => confirmDeleteItem(item));
   }
 
@@ -1794,23 +2672,30 @@
     const existing = itemId ? state.items.find((x) => x.id === itemId) : null;
     state.sheet = { type: 'item-form', id: existing ? existing.id : null };
 
+    const defaultCat = state.itemCategories[0] || '3C';
     const draft = existing
       ? {
           name: existing.name,
           priceText: String(existing.price),
           category: existing.category,
           icon: existing.icon,
+          aiIcon: existing.aiIcon ? { ...existing.aiIcon } : null,
           colorHex: existing.colorHex,
           purchaseDate: toDateInputValue(existing.purchaseDate),
+          isInUse: existing.isInUse !== false,
+          endDate: existing.endDate ? toDateInputValue(existing.endDate) : toDateInputValue(new Date().toISOString()),
           targetDailyText: existing.targetDailyCost ? String(existing.targetDailyCost) : ''
         }
       : {
           name: '',
           priceText: '',
-          category: '3C',
+          category: defaultCat,
           icon: '📱',
+          aiIcon: null,
           colorHex: '#A8BAC2',
           purchaseDate: toDateInputValue(new Date().toISOString()),
+          isInUse: true,
+          endDate: toDateInputValue(new Date().toISOString()),
           targetDailyText: ''
         };
 
@@ -1839,23 +2724,50 @@
             <label for="inpDate">${escHtml(t('field_date'))}</label>
             <input id="inpDate" class="form-input" type="date" value="${escHtml(draft.purchaseDate)}" />
           </div>
+          <div class="settings-row" style="padding:4px 0 0;">
+            <span class="settings-label" id="lblItemUsageStatus" style="font-size:14px;">${escHtml(t('field_usage_status'))}（${escHtml(draft.isInUse ? t('item_in_use') : t('item_stopped'))}）</span>
+            <label class="ios-switch">
+              <input type="checkbox" id="chkItemInUse" ${draft.isInUse ? 'checked' : ''} />
+              <span class="ios-switch-slider"></span>
+            </label>
+          </div>
+          <div class="form-field ${draft.isInUse ? 'hidden' : ''}" id="endDateWrap">
+            <label for="inpEndDate">${escHtml(t('field_end_date'))}</label>
+            <input id="inpEndDate" class="form-input" type="date" value="${escHtml(draft.endDate)}" />
+          </div>
         </div>
 
         <div class="form-section-title">${escHtml(t('sec_cat_icon'))}</div>
         <div class="washi-card pad-16 form-group">
-          <div class="chip-scroll">
-            ${ITEM_CATEGORIES.map((cat) => `<button type="button" class="chip-btn" data-quick-cat="${escHtml(cat)}">${escHtml(cat)}</button>`).join('')}
+          <div class="cat-header-row">
+            <span style="font-size:13px; color:var(--text-secondary); font-weight:500;">${escHtml(t('cat_quick_label'))}</span>
+            <button type="button" class="cat-manage-toggle" id="btnToggleCatManage">${escHtml(t('cat_manage_btn'))}</button>
           </div>
-          <div class="form-field">
-            <label for="inpCategory">${escHtml(t('field_custom_cat'))}</label>
-            <input id="inpCategory" class="form-input" type="text" value="${escHtml(draft.category)}" />
+          <div class="chip-scroll" id="catChipList"></div>
+          <div class="inline-add-row">
+            <input id="inpNewCat" class="form-input" type="text" placeholder="${escHtml(t('cat_add_ph'))}" />
+            <button type="button" class="inline-add-btn" id="btnAddNewCat">${escHtml(t('cat_add_btn'))}</button>
           </div>
+
+          <div class="ai-icon-bar">
+            <div class="item-icon-box" id="iconPreviewBox" style="background-color: ${hexToRgba(draft.colorHex, 0.28)};"></div>
+            <div class="ai-icon-controls">
+              <button type="button" class="btn-ai-gen" id="btnGenAiIcon">
+                ${ICONS.sparkle}
+                <span>${escHtml(t('ai_gen_btn'))}</span>
+              </button>
+              <button type="button" class="btn-ai-clear ${draft.aiIcon ? '' : 'hidden'}" id="btnClearAiIcon">
+                ${escHtml(t('ai_clear_icon'))}
+              </button>
+            </div>
+          </div>
+
           <div class="chip-scroll">
             ${ITEM_ICONS.map((emoji) => `<button type="button" class="emoji-btn" data-quick-icon="${escHtml(emoji)}">${escHtml(emoji)}</button>`).join('')}
           </div>
           <div class="form-field">
-            <label for="inpIcon">${escHtml(t('field_custom_icon'))}</label>
-            <input id="inpIcon" class="form-input" type="text" maxlength="4" value="${escHtml(draft.icon)}" />
+            <label for="inpFormIcon">${escHtml(t('field_custom_icon'))}</label>
+            <input id="inpFormIcon" class="form-input" type="text" maxlength="4" value="${escHtml(draft.icon)}" />
           </div>
         </div>
 
@@ -1886,6 +2798,8 @@
       </div>
     `;
 
+    let iconCtrl = null;
+
     const syncVisualSelection = () => {
       const sw = ALL_SWATCHES.find((x) => x.hex.toLowerCase() === draft.colorHex.toLowerCase()) || ALL_SWATCHES[3];
       const famEl = document.getElementById('swatchFamilyLabel');
@@ -1904,17 +2818,23 @@
         btn.style.fontWeight = active ? '600' : '';
       });
       el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
-        const active = btn.dataset.quickIcon === draft.icon;
+        const active = !draft.aiIcon && btn.dataset.quickIcon === draft.icon;
         btn.style.backgroundColor = active ? hexToRgba(draft.colorHex, 0.45) : '';
       });
+      iconCtrl?.updateIconPreview();
     };
+
+    iconCtrl = bindCategoryAndIconControls({
+      kind: 'item',
+      draft,
+      getNameFn: () => draft.name,
+      syncVisualFn: syncVisualSelection
+    });
 
     const updateSaveDisabled = () => {
       const btn = document.getElementById('btnFormSave');
       if (btn) btn.disabled = !(draft.name.trim().length > 0 && Number(draft.priceText) > 0);
     };
-
-    syncVisualSelection();
 
     document.getElementById('btnFormCancel')?.addEventListener('click', closeSheet);
     document.getElementById('btnFormSave')?.addEventListener('click', () => {
@@ -1922,16 +2842,25 @@
       if (!draft.name.trim() || !(price > 0)) return;
       const targetNum = Number(draft.targetDailyText);
       const target = draft.targetDailyText.trim() !== '' && targetNum > 0 ? targetNum : null;
-      const cleanCategory = draft.category.trim() || t('uncategorized');
+      const cleanCategory = draft.category.trim() || state.itemCategories[0] || t('uncategorized');
       const cleanIcon = draft.icon.trim() || '📦';
+      const endDateIso = !draft.isInUse ? fromDateInputValue(draft.endDate || toDateInputValue(new Date().toISOString())) : null;
+
+      if (!state.itemCategories.includes(cleanCategory)) {
+        state.itemCategories.push(cleanCategory);
+        saveCategories();
+      }
 
       if (existing) {
         existing.name = draft.name.trim();
         existing.price = price;
         existing.category = cleanCategory;
         existing.icon = cleanIcon;
+        existing.aiIcon = draft.aiIcon ? { ...draft.aiIcon } : null;
         existing.colorHex = safeHex(draft.colorHex);
         existing.purchaseDate = fromDateInputValue(draft.purchaseDate);
+        existing.isInUse = draft.isInUse;
+        existing.endDate = endDateIso;
         existing.targetDailyCost = target;
       } else {
         state.items.unshift({
@@ -1940,8 +2869,11 @@
           price,
           category: cleanCategory,
           icon: cleanIcon,
+          aiIcon: draft.aiIcon ? { ...draft.aiIcon } : null,
           colorHex: safeHex(draft.colorHex),
           purchaseDate: fromDateInputValue(draft.purchaseDate),
+          isInUse: draft.isInUse,
+          endDate: endDateIso,
           targetDailyCost: target
         });
       }
@@ -1962,34 +2894,23 @@
     document.getElementById('inpDate')?.addEventListener('change', (e) => {
       draft.purchaseDate = e.target.value;
     });
-    document.getElementById('inpCategory')?.addEventListener('input', (e) => {
-      draft.category = e.target.value;
-      syncVisualSelection();
+    document.getElementById('chkItemInUse')?.addEventListener('change', (e) => {
+      draft.isInUse = e.target.checked;
+      const lbl = document.getElementById('lblItemUsageStatus');
+      if (lbl) lbl.textContent = `${t('field_usage_status')}（${draft.isInUse ? t('item_in_use') : t('item_stopped')}）`;
+      const endWrap = document.getElementById('endDateWrap');
+      if (endWrap) endWrap.classList.toggle('hidden', draft.isInUse);
+      if (!draft.isInUse && !draft.endDate) {
+        draft.endDate = toDateInputValue(new Date().toISOString());
+        const endInp = document.getElementById('inpEndDate');
+        if (endInp) endInp.value = draft.endDate;
+      }
     });
-    document.getElementById('inpIcon')?.addEventListener('input', (e) => {
-      draft.icon = e.target.value;
-      syncVisualSelection();
+    document.getElementById('inpEndDate')?.addEventListener('change', (e) => {
+      draft.endDate = e.target.value;
     });
     document.getElementById('inpTarget')?.addEventListener('input', (e) => {
       draft.targetDailyText = e.target.value;
-    });
-
-    el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        draft.category = btn.dataset.quickCat;
-        const inp = document.getElementById('inpCategory');
-        if (inp) inp.value = draft.category;
-        syncVisualSelection();
-      });
-    });
-
-    el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        draft.icon = btn.dataset.quickIcon;
-        const inp = document.getElementById('inpIcon');
-        if (inp) inp.value = draft.icon;
-        syncVisualSelection();
-      });
     });
 
     el.sheetContainer.querySelectorAll('[data-swatch]').forEach((btn) => {
@@ -2024,7 +2945,7 @@
       <div class="sheet-body">
         <div class="washi-card detail-hero">
           <div class="item-icon-box lg" style="background-color: ${hexToRgba(sub.colorHex, 0.32)};">
-            ${escHtml(sub.icon)}
+            ${renderIconContent(sub)}
           </div>
           <h3 class="detail-name">${escHtml(sub.name)}</h3>
           <div class="detail-pills">
@@ -2103,6 +3024,7 @@
 
     const defaultNext = new Date();
     defaultNext.setMonth(defaultNext.getMonth() + 1);
+    const defaultCat = state.subCategories[0] || '影音';
 
     const draft = existing
       ? {
@@ -2111,6 +3033,7 @@
           billingCycle: existing.billingCycle,
           category: existing.category,
           icon: existing.icon,
+          aiIcon: existing.aiIcon ? { ...existing.aiIcon } : null,
           colorHex: existing.colorHex,
           nextBillingDate: toDateInputValue(existing.nextBillingDate),
           isActive: existing.isActive,
@@ -2120,8 +3043,9 @@
           name: '',
           priceText: '',
           billingCycle: 'monthly',
-          category: '影音',
+          category: defaultCat,
           icon: '📺',
+          aiIcon: null,
           colorHex: '#A8BAC2',
           nextBillingDate: toDateInputValue(defaultNext.toISOString()),
           isActive: true,
@@ -2176,19 +3100,35 @@
 
         <div class="form-section-title">${escHtml(t('sec_cat_icon'))}</div>
         <div class="washi-card pad-16 form-group">
-          <div class="chip-scroll">
-            ${SUB_CATEGORIES.map((cat) => `<button type="button" class="chip-btn" data-quick-cat="${escHtml(cat)}">${escHtml(cat)}</button>`).join('')}
+          <div class="cat-header-row">
+            <span style="font-size:13px; color:var(--text-secondary); font-weight:500;">${escHtml(t('cat_quick_label'))}</span>
+            <button type="button" class="cat-manage-toggle" id="btnToggleCatManage">${escHtml(t('cat_manage_btn'))}</button>
           </div>
-          <div class="form-field">
-            <label for="inpSubCat">${escHtml(t('field_custom_cat'))}</label>
-            <input id="inpSubCat" class="form-input" type="text" value="${escHtml(draft.category)}" />
+          <div class="chip-scroll" id="catChipList"></div>
+          <div class="inline-add-row">
+            <input id="inpNewCat" class="form-input" type="text" placeholder="${escHtml(t('cat_add_ph'))}" />
+            <button type="button" class="inline-add-btn" id="btnAddNewCat">${escHtml(t('cat_add_btn'))}</button>
           </div>
+
+          <div class="ai-icon-bar">
+            <div class="item-icon-box" id="iconPreviewBox" style="background-color: ${hexToRgba(draft.colorHex, 0.28)};"></div>
+            <div class="ai-icon-controls">
+              <button type="button" class="btn-ai-gen" id="btnGenAiIcon">
+                ${ICONS.sparkle}
+                <span>${escHtml(t('ai_gen_btn'))}</span>
+              </button>
+              <button type="button" class="btn-ai-clear ${draft.aiIcon ? '' : 'hidden'}" id="btnClearAiIcon">
+                ${escHtml(t('ai_clear_icon'))}
+              </button>
+            </div>
+          </div>
+
           <div class="chip-scroll">
             ${SUB_ICONS.map((emoji) => `<button type="button" class="emoji-btn" data-quick-icon="${escHtml(emoji)}">${escHtml(emoji)}</button>`).join('')}
           </div>
           <div class="form-field">
-            <label for="inpSubIcon">${escHtml(t('field_custom_icon'))}</label>
-            <input id="inpSubIcon" class="form-input" type="text" maxlength="4" value="${escHtml(draft.icon)}" />
+            <label for="inpFormIcon">${escHtml(t('field_custom_icon'))}</label>
+            <input id="inpFormIcon" class="form-input" type="text" maxlength="4" value="${escHtml(draft.icon)}" />
           </div>
         </div>
 
@@ -2211,6 +3151,8 @@
       </div>
     `;
 
+    let iconCtrl = null;
+
     const syncSubVisualSelection = () => {
       const sw = ALL_SWATCHES.find((x) => x.hex.toLowerCase() === draft.colorHex.toLowerCase()) || ALL_SWATCHES[3];
       const famEl = document.getElementById('swatchFamilyLabel');
@@ -2229,24 +3171,35 @@
         btn.style.fontWeight = active ? '600' : '';
       });
       el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
-        const active = btn.dataset.quickIcon === draft.icon;
+        const active = !draft.aiIcon && btn.dataset.quickIcon === draft.icon;
         btn.style.backgroundColor = active ? hexToRgba(draft.colorHex, 0.45) : '';
       });
+      iconCtrl?.updateIconPreview();
     };
+
+    iconCtrl = bindCategoryAndIconControls({
+      kind: 'sub',
+      draft,
+      getNameFn: () => draft.name,
+      syncVisualFn: syncSubVisualSelection
+    });
 
     const updateSaveDisabled = () => {
       const btn = document.getElementById('btnFormSave');
       if (btn) btn.disabled = !(draft.name.trim().length > 0 && Number(draft.priceText) > 0);
     };
 
-    syncSubVisualSelection();
-
     document.getElementById('btnFormCancel')?.addEventListener('click', closeSheet);
     document.getElementById('btnFormSave')?.addEventListener('click', () => {
       const price = Number(draft.priceText);
       if (!draft.name.trim() || !(price > 0)) return;
-      const cleanCategory = draft.category.trim() || t('uncategorized');
+      const cleanCategory = draft.category.trim() || state.subCategories[0] || t('uncategorized');
       const cleanIcon = draft.icon.trim() || '💳';
+
+      if (!state.subCategories.includes(cleanCategory)) {
+        state.subCategories.push(cleanCategory);
+        saveCategories();
+      }
 
       if (existing) {
         existing.name = draft.name.trim();
@@ -2254,6 +3207,7 @@
         existing.billingCycle = draft.billingCycle;
         existing.category = cleanCategory;
         existing.icon = cleanIcon;
+        existing.aiIcon = draft.aiIcon ? { ...draft.aiIcon } : null;
         existing.colorHex = safeHex(draft.colorHex);
         existing.nextBillingDate = fromDateInputValue(draft.nextBillingDate);
         existing.isActive = draft.isActive;
@@ -2266,6 +3220,7 @@
           billingCycle: draft.billingCycle,
           category: cleanCategory,
           icon: cleanIcon,
+          aiIcon: draft.aiIcon ? { ...draft.aiIcon } : null,
           colorHex: safeHex(draft.colorHex),
           nextBillingDate: fromDateInputValue(draft.nextBillingDate),
           isActive: draft.isActive,
@@ -2293,14 +3248,6 @@
     document.getElementById('inpSubNote')?.addEventListener('input', (e) => {
       draft.note = e.target.value;
     });
-    document.getElementById('inpSubCat')?.addEventListener('input', (e) => {
-      draft.category = e.target.value;
-      syncSubVisualSelection();
-    });
-    document.getElementById('inpSubIcon')?.addEventListener('input', (e) => {
-      draft.icon = e.target.value;
-      syncSubVisualSelection();
-    });
     document.getElementById('chkSubActive')?.addEventListener('change', (e) => {
       draft.isActive = e.target.checked;
       const lbl = document.getElementById('lblSubActiveStatus');
@@ -2313,24 +3260,6 @@
         el.sheetContainer.querySelectorAll('#segSubCycle .segmented-option').forEach((b) => {
           b.classList.toggle('active', b.dataset.cycle === draft.billingCycle);
         });
-      });
-    });
-
-    el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        draft.category = btn.dataset.quickCat;
-        const inp = document.getElementById('inpSubCat');
-        if (inp) inp.value = draft.category;
-        syncSubVisualSelection();
-      });
-    });
-
-    el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        draft.icon = btn.dataset.quickIcon;
-        const inp = document.getElementById('inpSubIcon');
-        if (inp) inp.value = draft.icon;
-        syncSubVisualSelection();
       });
     });
 
@@ -2423,6 +3352,8 @@
     const payload = {
       version: APP_VERSION,
       exportedAt: new Date().toISOString(),
+      itemCategories: state.itemCategories,
+      subCategories: state.subCategories,
       items: state.items,
       subscriptions: state.subscriptions
     };
@@ -2451,11 +3382,16 @@
         let rawSubs = [];
 
         if (Array.isArray(parsed)) {
-          // Legacy items-only JSON array backup
           rawItems = parsed;
         } else if (parsed && typeof parsed === 'object') {
           if (Array.isArray(parsed.items)) rawItems = parsed.items;
           if (Array.isArray(parsed.subscriptions)) rawSubs = parsed.subscriptions;
+          if (Array.isArray(parsed.itemCategories)) {
+            parsed.itemCategories.forEach((c) => addCategory('item', c));
+          }
+          if (Array.isArray(parsed.subCategories)) {
+            parsed.subCategories.forEach((c) => addCategory('sub', c));
+          }
         } else {
           throw new Error('Invalid format');
         }
@@ -2486,6 +3422,7 @@
 
         saveItems();
         saveSubscriptions();
+        saveCategories();
         renderAll();
         showDialog({
           title: t('backup_dialog_title'),
@@ -2514,7 +3451,6 @@
       });
     });
 
-    // Contextual Toolbar: Add
     el.btnAdd.addEventListener('click', () => {
       closePopover();
       if (state.activeTab === 'subs') {
@@ -2524,11 +3460,10 @@
       }
     });
 
-    // Contextual Toolbar: Filter
     el.btnFilter.addEventListener('click', (e) => {
       e.stopPropagation();
       if (state.activeTab === 'subs') {
-        const cats = Array.from(new Set(state.subscriptions.map((s) => s.category))).sort();
+        const cats = Array.from(new Set([...state.subCategories, ...state.subscriptions.map((s) => s.category)]));
         openPopover(el.btnFilter, [
           {
             label: t('all_categories'),
@@ -2548,7 +3483,7 @@
           }))
         ]);
       } else {
-        const cats = Array.from(new Set(state.items.map((i) => i.category))).sort();
+        const cats = Array.from(new Set([...state.itemCategories, ...state.items.map((i) => i.category)]));
         openPopover(el.btnFilter, [
           {
             label: t('all_categories'),
@@ -2570,7 +3505,6 @@
       }
     });
 
-    // Contextual Toolbar: Sort
     el.btnSort.addEventListener('click', (e) => {
       e.stopPropagation();
       if (state.activeTab === 'subs') {
@@ -2602,7 +3536,6 @@
       }
     });
 
-    // Floating Search FAB (contextual for Home / Subs)
     el.fabSearch.addEventListener('click', () => {
       if (state.activeTab === 'subs') {
         state.subs.showSearchBar = !state.subs.showSearchBar;
