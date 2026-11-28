@@ -1,9 +1,9 @@
-const CACHE_NAME = 'item-ledger-pwa-v1.5';
+const CACHE_NAME = 'item-ledger-pwa-v1.6';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.5',
-  './app.js?v=1.5',
+  './styles.css?v=1.6',
+  './app.js?v=1.6',
   './manifest.json',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',

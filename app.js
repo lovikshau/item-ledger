@@ -9,8 +9,8 @@
   'use strict';
 
   /* ----------------------------- App Version -------------------------------- */
-  const APP_VERSION = '1.5';
-  const APP_UPDATED_AT = '2026-11-28T22:35:00+08:00';
+  const APP_VERSION = '1.6';
+  const APP_UPDATED_AT = '2026-11-28T22:48:00+08:00';
 
   // Clean forced-reload query params from address bar on load
   try {
@@ -1814,171 +1814,191 @@
           targetDailyText: ''
         };
 
-    const renderForm = () => {
-      const selectedSwatch =
-        ALL_SWATCHES.find((sw) => sw.hex.toLowerCase() === draft.colorHex.toLowerCase()) || ALL_SWATCHES[3];
-      const canSave = draft.name.trim().length > 0 && Number(draft.priceText) > 0;
+    const selectedSwatch =
+      ALL_SWATCHES.find((sw) => sw.hex.toLowerCase() === draft.colorHex.toLowerCase()) || ALL_SWATCHES[3];
+    const canSave = draft.name.trim().length > 0 && Number(draft.priceText) > 0;
 
-      el.sheetContainer.innerHTML = `
-        <div class="sheet-header">
-          <button type="button" class="sheet-action-btn" id="btnFormCancel">${escHtml(t('cancel'))}</button>
-          <h2 class="sheet-title">${escHtml(existing ? t('form_edit_title') : t('form_add_title'))}</h2>
-          <button type="button" class="sheet-action-btn primary" id="btnFormSave" ${canSave ? '' : 'disabled'}>${escHtml(t('save'))}</button>
-        </div>
-        <div class="sheet-body">
-          <div class="form-section-title">${escHtml(t('sec_basic'))}</div>
-          <div class="washi-card pad-16 form-group">
-            <div class="form-field">
-              <label for="inpName">${escHtml(t('field_name'))}</label>
-              <input id="inpName" class="form-input" type="text" value="${escHtml(draft.name)}" placeholder="${escHtml(t('field_name_ph'))}" />
-            </div>
-            <div class="form-field">
-              <label for="inpPrice">${escHtml(t('field_price'))} (${escHtml(state.settings.currencyCode)})</label>
-              <input id="inpPrice" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.priceText)}" placeholder="${escHtml(t('field_price_ph'))}" />
-            </div>
-            <div class="form-field">
-              <label for="inpDate">${escHtml(t('field_date'))}</label>
-              <input id="inpDate" class="form-input" type="date" value="${escHtml(draft.purchaseDate)}" />
-            </div>
+    el.sheetContainer.innerHTML = `
+      <div class="sheet-header">
+        <button type="button" class="sheet-action-btn" id="btnFormCancel">${escHtml(t('cancel'))}</button>
+        <h2 class="sheet-title">${escHtml(existing ? t('form_edit_title') : t('form_add_title'))}</h2>
+        <button type="button" class="sheet-action-btn primary" id="btnFormSave" ${canSave ? '' : 'disabled'}>${escHtml(t('save'))}</button>
+      </div>
+      <div class="sheet-body">
+        <div class="form-section-title">${escHtml(t('sec_basic'))}</div>
+        <div class="washi-card pad-16 form-group">
+          <div class="form-field">
+            <label for="inpName">${escHtml(t('field_name'))}</label>
+            <input id="inpName" class="form-input" type="text" value="${escHtml(draft.name)}" placeholder="${escHtml(t('field_name_ph'))}" />
           </div>
-
-          <div class="form-section-title">${escHtml(t('sec_cat_icon'))}</div>
-          <div class="washi-card pad-16 form-group">
-            <div class="chip-scroll">
-              ${ITEM_CATEGORIES.map((cat) => {
-                const active = draft.category === cat;
-                const bg = active ? `background-color: ${hexToRgba(draft.colorHex, 0.48)}; font-weight: 600;` : '';
-                return `<button type="button" class="chip-btn" data-quick-cat="${escHtml(cat)}" style="${bg}">${escHtml(cat)}</button>`;
-              }).join('')}
-            </div>
-            <div class="form-field">
-              <label for="inpCategory">${escHtml(t('field_custom_cat'))}</label>
-              <input id="inpCategory" class="form-input" type="text" value="${escHtml(draft.category)}" />
-            </div>
-            <div class="chip-scroll">
-              ${ITEM_ICONS.map((emoji) => {
-                const active = draft.icon === emoji;
-                const bg = active ? `background-color: ${hexToRgba(draft.colorHex, 0.45)};` : '';
-                return `<button type="button" class="emoji-btn" data-quick-icon="${escHtml(emoji)}" style="${bg}">${escHtml(emoji)}</button>`;
-              }).join('')}
-            </div>
-            <div class="form-field">
-              <label for="inpIcon">${escHtml(t('field_custom_icon'))}</label>
-              <input id="inpIcon" class="form-input" type="text" maxlength="4" value="${escHtml(draft.icon)}" />
-            </div>
+          <div class="form-field">
+            <label for="inpPrice">${escHtml(t('field_price'))} (${escHtml(state.settings.currencyCode)})</label>
+            <input id="inpPrice" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.priceText)}" placeholder="${escHtml(t('field_price_ph'))}" />
           </div>
-
-          <div class="form-section-title">${escHtml(t('sec_color'))}</div>
-          <div class="washi-card pad-16">
-            <div class="swatch-header">
-              <span>${escHtml(selectedSwatch.family)}</span>
-              <span class="swatch-selected-pill">
-                <span class="swatch-dot-mini" style="background-color: ${safeHex(draft.colorHex)};"></span>
-                <span>${escHtml(selectedSwatch.name)}</span>
-              </span>
-            </div>
-            <div class="swatch-grid">
-              ${ALL_SWATCHES.map((sw) => {
-                const isSel = sw.hex.toLowerCase() === draft.colorHex.toLowerCase();
-                return `<button type="button" class="swatch-btn ${isSel ? 'selected' : ''}" data-swatch="${sw.hex}" style="background-color: ${sw.hex};" title="${escHtml(sw.name)}" aria-label="${escHtml(sw.name)}"></button>`;
-              }).join('')}
-            </div>
-          </div>
-
-          <div class="form-section-title">${escHtml(t('sec_goal'))}</div>
-          <div class="washi-card pad-16 form-group">
-            <div class="form-field">
-              <label for="inpTarget">${escHtml(t('field_target_daily'))}</label>
-              <input id="inpTarget" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.targetDailyText)}" placeholder="${escHtml(t('field_target_ph'))}" />
-            </div>
+          <div class="form-field">
+            <label for="inpDate">${escHtml(t('field_date'))}</label>
+            <input id="inpDate" class="form-input" type="date" value="${escHtml(draft.purchaseDate)}" />
           </div>
         </div>
-      `;
 
-      const updateSaveDisabled = () => {
-        const btn = document.getElementById('btnFormSave');
-        if (btn) btn.disabled = !(draft.name.trim().length > 0 && Number(draft.priceText) > 0);
-      };
+        <div class="form-section-title">${escHtml(t('sec_cat_icon'))}</div>
+        <div class="washi-card pad-16 form-group">
+          <div class="chip-scroll">
+            ${ITEM_CATEGORIES.map((cat) => `<button type="button" class="chip-btn" data-quick-cat="${escHtml(cat)}">${escHtml(cat)}</button>`).join('')}
+          </div>
+          <div class="form-field">
+            <label for="inpCategory">${escHtml(t('field_custom_cat'))}</label>
+            <input id="inpCategory" class="form-input" type="text" value="${escHtml(draft.category)}" />
+          </div>
+          <div class="chip-scroll">
+            ${ITEM_ICONS.map((emoji) => `<button type="button" class="emoji-btn" data-quick-icon="${escHtml(emoji)}">${escHtml(emoji)}</button>`).join('')}
+          </div>
+          <div class="form-field">
+            <label for="inpIcon">${escHtml(t('field_custom_icon'))}</label>
+            <input id="inpIcon" class="form-input" type="text" maxlength="4" value="${escHtml(draft.icon)}" />
+          </div>
+        </div>
 
-      document.getElementById('btnFormCancel')?.addEventListener('click', closeSheet);
-      document.getElementById('btnFormSave')?.addEventListener('click', () => {
-        const price = Number(draft.priceText);
-        if (!draft.name.trim() || !(price > 0)) return;
-        const targetNum = Number(draft.targetDailyText);
-        const target = draft.targetDailyText.trim() !== '' && targetNum > 0 ? targetNum : null;
-        const cleanCategory = draft.category.trim() || t('uncategorized');
-        const cleanIcon = draft.icon.trim() || '📦';
+        <div class="form-section-title">${escHtml(t('sec_color'))}</div>
+        <div class="washi-card pad-16">
+          <div class="swatch-header">
+            <span id="swatchFamilyLabel">${escHtml(selectedSwatch.family)}</span>
+            <span class="swatch-selected-pill">
+              <span class="swatch-dot-mini" id="swatchDotMini" style="background-color: ${safeHex(draft.colorHex)};"></span>
+              <span id="swatchNameLabel">${escHtml(selectedSwatch.name)}</span>
+            </span>
+          </div>
+          <div class="swatch-grid">
+            ${ALL_SWATCHES.map((sw) => {
+              const isSel = sw.hex.toLowerCase() === draft.colorHex.toLowerCase();
+              return `<button type="button" class="swatch-btn ${isSel ? 'selected' : ''}" data-swatch="${sw.hex}" style="background-color: ${sw.hex};" title="${escHtml(sw.name)}" aria-label="${escHtml(sw.name)}"></button>`;
+            }).join('')}
+          </div>
+        </div>
 
-        if (existing) {
-          existing.name = draft.name.trim();
-          existing.price = price;
-          existing.category = cleanCategory;
-          existing.icon = cleanIcon;
-          existing.colorHex = safeHex(draft.colorHex);
-          existing.purchaseDate = fromDateInputValue(draft.purchaseDate);
-          existing.targetDailyCost = target;
-        } else {
-          state.items.unshift({
-            id: generateUUID(),
-            name: draft.name.trim(),
-            price,
-            category: cleanCategory,
-            icon: cleanIcon,
-            colorHex: safeHex(draft.colorHex),
-            purchaseDate: fromDateInputValue(draft.purchaseDate),
-            targetDailyCost: target
-          });
-        }
+        <div class="form-section-title">${escHtml(t('sec_goal'))}</div>
+        <div class="washi-card pad-16 form-group">
+          <div class="form-field">
+            <label for="inpTarget">${escHtml(t('field_target_daily'))}</label>
+            <input id="inpTarget" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.targetDailyText)}" placeholder="${escHtml(t('field_target_ph'))}" />
+          </div>
+        </div>
+      </div>
+    `;
 
-        saveItems();
-        closeSheet();
-        renderAll();
-      });
-
-      document.getElementById('inpName')?.addEventListener('input', (e) => {
-        draft.name = e.target.value;
-        updateSaveDisabled();
-      });
-      document.getElementById('inpPrice')?.addEventListener('input', (e) => {
-        draft.priceText = e.target.value;
-        updateSaveDisabled();
-      });
-      document.getElementById('inpDate')?.addEventListener('change', (e) => {
-        draft.purchaseDate = e.target.value;
-      });
-      document.getElementById('inpCategory')?.addEventListener('input', (e) => {
-        draft.category = e.target.value;
-      });
-      document.getElementById('inpIcon')?.addEventListener('input', (e) => {
-        draft.icon = e.target.value;
-      });
-      document.getElementById('inpTarget')?.addEventListener('input', (e) => {
-        draft.targetDailyText = e.target.value;
-      });
-
-      el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draft.category = btn.dataset.quickCat;
-          renderForm();
-        });
-      });
-
-      el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draft.icon = btn.dataset.quickIcon;
-          renderForm();
-        });
-      });
+    const syncVisualSelection = () => {
+      const sw = ALL_SWATCHES.find((x) => x.hex.toLowerCase() === draft.colorHex.toLowerCase()) || ALL_SWATCHES[3];
+      const famEl = document.getElementById('swatchFamilyLabel');
+      const nameEl = document.getElementById('swatchNameLabel');
+      const dotEl = document.getElementById('swatchDotMini');
+      if (famEl) famEl.textContent = sw.family;
+      if (nameEl) nameEl.textContent = sw.name;
+      if (dotEl) dotEl.style.backgroundColor = safeHex(draft.colorHex);
 
       el.sheetContainer.querySelectorAll('[data-swatch]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draft.colorHex = btn.dataset.swatch;
-          renderForm();
-        });
+        btn.classList.toggle('selected', btn.dataset.swatch.toLowerCase() === draft.colorHex.toLowerCase());
+      });
+      el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
+        const active = btn.dataset.quickCat === draft.category;
+        btn.style.backgroundColor = active ? hexToRgba(draft.colorHex, 0.48) : '';
+        btn.style.fontWeight = active ? '600' : '';
+      });
+      el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
+        const active = btn.dataset.quickIcon === draft.icon;
+        btn.style.backgroundColor = active ? hexToRgba(draft.colorHex, 0.45) : '';
       });
     };
 
-    renderForm();
+    const updateSaveDisabled = () => {
+      const btn = document.getElementById('btnFormSave');
+      if (btn) btn.disabled = !(draft.name.trim().length > 0 && Number(draft.priceText) > 0);
+    };
+
+    syncVisualSelection();
+
+    document.getElementById('btnFormCancel')?.addEventListener('click', closeSheet);
+    document.getElementById('btnFormSave')?.addEventListener('click', () => {
+      const price = Number(draft.priceText);
+      if (!draft.name.trim() || !(price > 0)) return;
+      const targetNum = Number(draft.targetDailyText);
+      const target = draft.targetDailyText.trim() !== '' && targetNum > 0 ? targetNum : null;
+      const cleanCategory = draft.category.trim() || t('uncategorized');
+      const cleanIcon = draft.icon.trim() || '📦';
+
+      if (existing) {
+        existing.name = draft.name.trim();
+        existing.price = price;
+        existing.category = cleanCategory;
+        existing.icon = cleanIcon;
+        existing.colorHex = safeHex(draft.colorHex);
+        existing.purchaseDate = fromDateInputValue(draft.purchaseDate);
+        existing.targetDailyCost = target;
+      } else {
+        state.items.unshift({
+          id: generateUUID(),
+          name: draft.name.trim(),
+          price,
+          category: cleanCategory,
+          icon: cleanIcon,
+          colorHex: safeHex(draft.colorHex),
+          purchaseDate: fromDateInputValue(draft.purchaseDate),
+          targetDailyCost: target
+        });
+      }
+
+      saveItems();
+      closeSheet();
+      renderAll();
+    });
+
+    document.getElementById('inpName')?.addEventListener('input', (e) => {
+      draft.name = e.target.value;
+      updateSaveDisabled();
+    });
+    document.getElementById('inpPrice')?.addEventListener('input', (e) => {
+      draft.priceText = e.target.value;
+      updateSaveDisabled();
+    });
+    document.getElementById('inpDate')?.addEventListener('change', (e) => {
+      draft.purchaseDate = e.target.value;
+    });
+    document.getElementById('inpCategory')?.addEventListener('input', (e) => {
+      draft.category = e.target.value;
+      syncVisualSelection();
+    });
+    document.getElementById('inpIcon')?.addEventListener('input', (e) => {
+      draft.icon = e.target.value;
+      syncVisualSelection();
+    });
+    document.getElementById('inpTarget')?.addEventListener('input', (e) => {
+      draft.targetDailyText = e.target.value;
+    });
+
+    el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.category = btn.dataset.quickCat;
+        const inp = document.getElementById('inpCategory');
+        if (inp) inp.value = draft.category;
+        syncVisualSelection();
+      });
+    });
+
+    el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.icon = btn.dataset.quickIcon;
+        const inp = document.getElementById('inpIcon');
+        if (inp) inp.value = draft.icon;
+        syncVisualSelection();
+      });
+    });
+
+    el.sheetContainer.querySelectorAll('[data-swatch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.colorHex = btn.dataset.swatch;
+        syncVisualSelection();
+      });
+    });
+
     el.sheetBackdrop.classList.remove('hidden');
     el.sheetContainer.classList.remove('hidden');
   }
@@ -2108,196 +2128,219 @@
           note: ''
         };
 
-    const renderForm = () => {
-      const selectedSwatch =
-        ALL_SWATCHES.find((sw) => sw.hex.toLowerCase() === draft.colorHex.toLowerCase()) || ALL_SWATCHES[3];
-      const canSave = draft.name.trim().length > 0 && Number(draft.priceText) > 0;
+    const selectedSwatch =
+      ALL_SWATCHES.find((sw) => sw.hex.toLowerCase() === draft.colorHex.toLowerCase()) || ALL_SWATCHES[3];
+    const canSave = draft.name.trim().length > 0 && Number(draft.priceText) > 0;
 
-      el.sheetContainer.innerHTML = `
-        <div class="sheet-header">
-          <button type="button" class="sheet-action-btn" id="btnFormCancel">${escHtml(t('cancel'))}</button>
-          <h2 class="sheet-title">${escHtml(existing ? t('sub_form_edit') : t('sub_form_add'))}</h2>
-          <button type="button" class="sheet-action-btn primary" id="btnFormSave" ${canSave ? '' : 'disabled'}>${escHtml(t('save'))}</button>
-        </div>
-        <div class="sheet-body">
-          <div class="form-section-title">${escHtml(t('sec_basic'))}</div>
-          <div class="washi-card pad-16 form-group">
-            <div class="form-field">
-              <label for="inpSubName">${escHtml(t('sub_field_name'))}</label>
-              <input id="inpSubName" class="form-input" type="text" value="${escHtml(draft.name)}" placeholder="${escHtml(t('sub_field_name_ph'))}" />
-            </div>
-            <div class="form-field">
-              <label for="inpSubPrice">${escHtml(t('sub_field_price'))} (${escHtml(state.settings.currencyCode)})</label>
-              <input id="inpSubPrice" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.priceText)}" placeholder="${escHtml(t('field_price_ph'))}" />
-            </div>
-            <div class="form-field">
-              <label>${escHtml(t('sub_field_cycle'))}</label>
-              <div class="segmented-control" id="segSubCycle">
-                ${BILLING_CYCLES.map(
-                  (cy) => `<button type="button" class="segmented-option ${draft.billingCycle === cy ? 'active' : ''}" data-cycle="${cy}">${escHtml(getCycleLabel(cy))}</button>`
-                ).join('')}
-              </div>
-            </div>
-            <div class="form-field">
-              <label for="inpSubDate">${escHtml(t('sub_field_next_date'))}</label>
-              <input id="inpSubDate" class="form-input" type="date" value="${escHtml(draft.nextBillingDate)}" />
-            </div>
-            <div class="form-field">
-              <label for="inpSubNote">${escHtml(t('sub_field_note'))}</label>
-              <input id="inpSubNote" class="form-input" type="text" value="${escHtml(draft.note)}" placeholder="${escHtml(t('sub_field_note_ph'))}" />
-            </div>
-            <div class="settings-row" style="padding:4px 0 0;">
-              <span class="settings-label" style="font-size:14px;">${escHtml(t('sub_field_active'))}（${escHtml(draft.isActive ? t('sub_active') : t('sub_paused'))}）</span>
-              <label class="ios-switch">
-                <input type="checkbox" id="chkSubActive" ${draft.isActive ? 'checked' : ''} />
-                <span class="ios-switch-slider"></span>
-              </label>
+    el.sheetContainer.innerHTML = `
+      <div class="sheet-header">
+        <button type="button" class="sheet-action-btn" id="btnFormCancel">${escHtml(t('cancel'))}</button>
+        <h2 class="sheet-title">${escHtml(existing ? t('sub_form_edit') : t('sub_form_add'))}</h2>
+        <button type="button" class="sheet-action-btn primary" id="btnFormSave" ${canSave ? '' : 'disabled'}>${escHtml(t('save'))}</button>
+      </div>
+      <div class="sheet-body">
+        <div class="form-section-title">${escHtml(t('sec_basic'))}</div>
+        <div class="washi-card pad-16 form-group">
+          <div class="form-field">
+            <label for="inpSubName">${escHtml(t('sub_field_name'))}</label>
+            <input id="inpSubName" class="form-input" type="text" value="${escHtml(draft.name)}" placeholder="${escHtml(t('sub_field_name_ph'))}" />
+          </div>
+          <div class="form-field">
+            <label for="inpSubPrice">${escHtml(t('sub_field_price'))} (${escHtml(state.settings.currencyCode)})</label>
+            <input id="inpSubPrice" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.priceText)}" placeholder="${escHtml(t('field_price_ph'))}" />
+          </div>
+          <div class="form-field">
+            <label>${escHtml(t('sub_field_cycle'))}</label>
+            <div class="segmented-control" id="segSubCycle">
+              ${BILLING_CYCLES.map(
+                (cy) => `<button type="button" class="segmented-option ${draft.billingCycle === cy ? 'active' : ''}" data-cycle="${cy}">${escHtml(getCycleLabel(cy))}</button>`
+              ).join('')}
             </div>
           </div>
-
-          <div class="form-section-title">${escHtml(t('sec_cat_icon'))}</div>
-          <div class="washi-card pad-16 form-group">
-            <div class="chip-scroll">
-              ${SUB_CATEGORIES.map((cat) => {
-                const active = draft.category === cat;
-                const bg = active ? `background-color: ${hexToRgba(draft.colorHex, 0.48)}; font-weight: 600;` : '';
-                return `<button type="button" class="chip-btn" data-quick-cat="${escHtml(cat)}" style="${bg}">${escHtml(cat)}</button>`;
-              }).join('')}
-            </div>
-            <div class="form-field">
-              <label for="inpSubCat">${escHtml(t('field_custom_cat'))}</label>
-              <input id="inpSubCat" class="form-input" type="text" value="${escHtml(draft.category)}" />
-            </div>
-            <div class="chip-scroll">
-              ${SUB_ICONS.map((emoji) => {
-                const active = draft.icon === emoji;
-                const bg = active ? `background-color: ${hexToRgba(draft.colorHex, 0.45)};` : '';
-                return `<button type="button" class="emoji-btn" data-quick-icon="${escHtml(emoji)}" style="${bg}">${escHtml(emoji)}</button>`;
-              }).join('')}
-            </div>
-            <div class="form-field">
-              <label for="inpSubIcon">${escHtml(t('field_custom_icon'))}</label>
-              <input id="inpSubIcon" class="form-input" type="text" maxlength="4" value="${escHtml(draft.icon)}" />
-            </div>
+          <div class="form-field">
+            <label for="inpSubDate">${escHtml(t('sub_field_next_date'))}</label>
+            <input id="inpSubDate" class="form-input" type="date" value="${escHtml(draft.nextBillingDate)}" />
           </div>
-
-          <div class="form-section-title">${escHtml(t('sec_color'))}</div>
-          <div class="washi-card pad-16">
-            <div class="swatch-header">
-              <span>${escHtml(selectedSwatch.family)}</span>
-              <span class="swatch-selected-pill">
-                <span class="swatch-dot-mini" style="background-color: ${safeHex(draft.colorHex)};"></span>
-                <span>${escHtml(selectedSwatch.name)}</span>
-              </span>
-            </div>
-            <div class="swatch-grid">
-              ${ALL_SWATCHES.map((sw) => {
-                const isSel = sw.hex.toLowerCase() === draft.colorHex.toLowerCase();
-                return `<button type="button" class="swatch-btn ${isSel ? 'selected' : ''}" data-swatch="${sw.hex}" style="background-color: ${sw.hex};" title="${escHtml(sw.name)}" aria-label="${escHtml(sw.name)}"></button>`;
-              }).join('')}
-            </div>
+          <div class="form-field">
+            <label for="inpSubNote">${escHtml(t('sub_field_note'))}</label>
+            <input id="inpSubNote" class="form-input" type="text" value="${escHtml(draft.note)}" placeholder="${escHtml(t('sub_field_note_ph'))}" />
+          </div>
+          <div class="settings-row" style="padding:4px 0 0;">
+            <span class="settings-label" id="lblSubActiveStatus" style="font-size:14px;">${escHtml(t('sub_field_active'))}（${escHtml(draft.isActive ? t('sub_active') : t('sub_paused'))}）</span>
+            <label class="ios-switch">
+              <input type="checkbox" id="chkSubActive" ${draft.isActive ? 'checked' : ''} />
+              <span class="ios-switch-slider"></span>
+            </label>
           </div>
         </div>
-      `;
 
-      const updateSaveDisabled = () => {
-        const btn = document.getElementById('btnFormSave');
-        if (btn) btn.disabled = !(draft.name.trim().length > 0 && Number(draft.priceText) > 0);
-      };
+        <div class="form-section-title">${escHtml(t('sec_cat_icon'))}</div>
+        <div class="washi-card pad-16 form-group">
+          <div class="chip-scroll">
+            ${SUB_CATEGORIES.map((cat) => `<button type="button" class="chip-btn" data-quick-cat="${escHtml(cat)}">${escHtml(cat)}</button>`).join('')}
+          </div>
+          <div class="form-field">
+            <label for="inpSubCat">${escHtml(t('field_custom_cat'))}</label>
+            <input id="inpSubCat" class="form-input" type="text" value="${escHtml(draft.category)}" />
+          </div>
+          <div class="chip-scroll">
+            ${SUB_ICONS.map((emoji) => `<button type="button" class="emoji-btn" data-quick-icon="${escHtml(emoji)}">${escHtml(emoji)}</button>`).join('')}
+          </div>
+          <div class="form-field">
+            <label for="inpSubIcon">${escHtml(t('field_custom_icon'))}</label>
+            <input id="inpSubIcon" class="form-input" type="text" maxlength="4" value="${escHtml(draft.icon)}" />
+          </div>
+        </div>
 
-      document.getElementById('btnFormCancel')?.addEventListener('click', closeSheet);
-      document.getElementById('btnFormSave')?.addEventListener('click', () => {
-        const price = Number(draft.priceText);
-        if (!draft.name.trim() || !(price > 0)) return;
-        const cleanCategory = draft.category.trim() || t('uncategorized');
-        const cleanIcon = draft.icon.trim() || '💳';
+        <div class="form-section-title">${escHtml(t('sec_color'))}</div>
+        <div class="washi-card pad-16">
+          <div class="swatch-header">
+            <span id="swatchFamilyLabel">${escHtml(selectedSwatch.family)}</span>
+            <span class="swatch-selected-pill">
+              <span class="swatch-dot-mini" id="swatchDotMini" style="background-color: ${safeHex(draft.colorHex)};"></span>
+              <span id="swatchNameLabel">${escHtml(selectedSwatch.name)}</span>
+            </span>
+          </div>
+          <div class="swatch-grid">
+            ${ALL_SWATCHES.map((sw) => {
+              const isSel = sw.hex.toLowerCase() === draft.colorHex.toLowerCase();
+              return `<button type="button" class="swatch-btn ${isSel ? 'selected' : ''}" data-swatch="${sw.hex}" style="background-color: ${sw.hex};" title="${escHtml(sw.name)}" aria-label="${escHtml(sw.name)}"></button>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
 
-        if (existing) {
-          existing.name = draft.name.trim();
-          existing.price = price;
-          existing.billingCycle = draft.billingCycle;
-          existing.category = cleanCategory;
-          existing.icon = cleanIcon;
-          existing.colorHex = safeHex(draft.colorHex);
-          existing.nextBillingDate = fromDateInputValue(draft.nextBillingDate);
-          existing.isActive = draft.isActive;
-          existing.note = draft.note.trim();
-        } else {
-          state.subscriptions.unshift({
-            id: generateUUID(),
-            name: draft.name.trim(),
-            price,
-            billingCycle: draft.billingCycle,
-            category: cleanCategory,
-            icon: cleanIcon,
-            colorHex: safeHex(draft.colorHex),
-            nextBillingDate: fromDateInputValue(draft.nextBillingDate),
-            isActive: draft.isActive,
-            note: draft.note.trim(),
-            createdAt: new Date().toISOString()
-          });
-        }
-
-        saveSubscriptions();
-        closeSheet();
-        renderAll();
-      });
-
-      document.getElementById('inpSubName')?.addEventListener('input', (e) => {
-        draft.name = e.target.value;
-        updateSaveDisabled();
-      });
-      document.getElementById('inpSubPrice')?.addEventListener('input', (e) => {
-        draft.priceText = e.target.value;
-        updateSaveDisabled();
-      });
-      document.getElementById('inpSubDate')?.addEventListener('change', (e) => {
-        draft.nextBillingDate = e.target.value;
-      });
-      document.getElementById('inpSubNote')?.addEventListener('input', (e) => {
-        draft.note = e.target.value;
-      });
-      document.getElementById('inpSubCat')?.addEventListener('input', (e) => {
-        draft.category = e.target.value;
-      });
-      document.getElementById('inpSubIcon')?.addEventListener('input', (e) => {
-        draft.icon = e.target.value;
-      });
-      document.getElementById('chkSubActive')?.addEventListener('change', (e) => {
-        draft.isActive = e.target.checked;
-        renderForm();
-      });
-
-      el.sheetContainer.querySelectorAll('#segSubCycle .segmented-option').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draft.billingCycle = btn.dataset.cycle;
-          renderForm();
-        });
-      });
-
-      el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draft.category = btn.dataset.quickCat;
-          renderForm();
-        });
-      });
-
-      el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draft.icon = btn.dataset.quickIcon;
-          renderForm();
-        });
-      });
+    const syncSubVisualSelection = () => {
+      const sw = ALL_SWATCHES.find((x) => x.hex.toLowerCase() === draft.colorHex.toLowerCase()) || ALL_SWATCHES[3];
+      const famEl = document.getElementById('swatchFamilyLabel');
+      const nameEl = document.getElementById('swatchNameLabel');
+      const dotEl = document.getElementById('swatchDotMini');
+      if (famEl) famEl.textContent = sw.family;
+      if (nameEl) nameEl.textContent = sw.name;
+      if (dotEl) dotEl.style.backgroundColor = safeHex(draft.colorHex);
 
       el.sheetContainer.querySelectorAll('[data-swatch]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draft.colorHex = btn.dataset.swatch;
-          renderForm();
-        });
+        btn.classList.toggle('selected', btn.dataset.swatch.toLowerCase() === draft.colorHex.toLowerCase());
+      });
+      el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
+        const active = btn.dataset.quickCat === draft.category;
+        btn.style.backgroundColor = active ? hexToRgba(draft.colorHex, 0.48) : '';
+        btn.style.fontWeight = active ? '600' : '';
+      });
+      el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
+        const active = btn.dataset.quickIcon === draft.icon;
+        btn.style.backgroundColor = active ? hexToRgba(draft.colorHex, 0.45) : '';
       });
     };
 
-    renderForm();
+    const updateSaveDisabled = () => {
+      const btn = document.getElementById('btnFormSave');
+      if (btn) btn.disabled = !(draft.name.trim().length > 0 && Number(draft.priceText) > 0);
+    };
+
+    syncSubVisualSelection();
+
+    document.getElementById('btnFormCancel')?.addEventListener('click', closeSheet);
+    document.getElementById('btnFormSave')?.addEventListener('click', () => {
+      const price = Number(draft.priceText);
+      if (!draft.name.trim() || !(price > 0)) return;
+      const cleanCategory = draft.category.trim() || t('uncategorized');
+      const cleanIcon = draft.icon.trim() || '💳';
+
+      if (existing) {
+        existing.name = draft.name.trim();
+        existing.price = price;
+        existing.billingCycle = draft.billingCycle;
+        existing.category = cleanCategory;
+        existing.icon = cleanIcon;
+        existing.colorHex = safeHex(draft.colorHex);
+        existing.nextBillingDate = fromDateInputValue(draft.nextBillingDate);
+        existing.isActive = draft.isActive;
+        existing.note = draft.note.trim();
+      } else {
+        state.subscriptions.unshift({
+          id: generateUUID(),
+          name: draft.name.trim(),
+          price,
+          billingCycle: draft.billingCycle,
+          category: cleanCategory,
+          icon: cleanIcon,
+          colorHex: safeHex(draft.colorHex),
+          nextBillingDate: fromDateInputValue(draft.nextBillingDate),
+          isActive: draft.isActive,
+          note: draft.note.trim(),
+          createdAt: new Date().toISOString()
+        });
+      }
+
+      saveSubscriptions();
+      closeSheet();
+      renderAll();
+    });
+
+    document.getElementById('inpSubName')?.addEventListener('input', (e) => {
+      draft.name = e.target.value;
+      updateSaveDisabled();
+    });
+    document.getElementById('inpSubPrice')?.addEventListener('input', (e) => {
+      draft.priceText = e.target.value;
+      updateSaveDisabled();
+    });
+    document.getElementById('inpSubDate')?.addEventListener('change', (e) => {
+      draft.nextBillingDate = e.target.value;
+    });
+    document.getElementById('inpSubNote')?.addEventListener('input', (e) => {
+      draft.note = e.target.value;
+    });
+    document.getElementById('inpSubCat')?.addEventListener('input', (e) => {
+      draft.category = e.target.value;
+      syncSubVisualSelection();
+    });
+    document.getElementById('inpSubIcon')?.addEventListener('input', (e) => {
+      draft.icon = e.target.value;
+      syncSubVisualSelection();
+    });
+    document.getElementById('chkSubActive')?.addEventListener('change', (e) => {
+      draft.isActive = e.target.checked;
+      const lbl = document.getElementById('lblSubActiveStatus');
+      if (lbl) lbl.textContent = `${t('sub_field_active')}（${draft.isActive ? t('sub_active') : t('sub_paused')}）`;
+    });
+
+    el.sheetContainer.querySelectorAll('#segSubCycle .segmented-option').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.billingCycle = btn.dataset.cycle;
+        el.sheetContainer.querySelectorAll('#segSubCycle .segmented-option').forEach((b) => {
+          b.classList.toggle('active', b.dataset.cycle === draft.billingCycle);
+        });
+      });
+    });
+
+    el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.category = btn.dataset.quickCat;
+        const inp = document.getElementById('inpSubCat');
+        if (inp) inp.value = draft.category;
+        syncSubVisualSelection();
+      });
+    });
+
+    el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.icon = btn.dataset.quickIcon;
+        const inp = document.getElementById('inpSubIcon');
+        if (inp) inp.value = draft.icon;
+        syncSubVisualSelection();
+      });
+    });
+
+    el.sheetContainer.querySelectorAll('[data-swatch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        draft.colorHex = btn.dataset.swatch;
+        syncSubVisualSelection();
+      });
+    });
+
     el.sheetBackdrop.classList.remove('hidden');
     el.sheetContainer.classList.remove('hidden');
   }
