@@ -1,9 +1,27 @@
 /* ==========================================================================
-   物帳本 (ItemLedger) PWA — Full Logic, State, Persistence & i18n
+   物帳本 (ItemLedger) PWA v1.5
+   - Daily-cost Item Ledger (per-day unit only)
+   - Independent Subscriptions Ledger (separate storage & stats)
+   - Network-First SW + Independent version.json Update Checker
    ========================================================================== */
 
 (() => {
   'use strict';
+
+  /* ----------------------------- App Version -------------------------------- */
+  const APP_VERSION = '1.5';
+  const APP_UPDATED_AT = '2026-11-28T22:35:00+08:00';
+
+  // Clean forced-reload query params from address bar on load
+  try {
+    const curUrl = new URL(window.location.href);
+    if (curUrl.searchParams.has('_refresh') || curUrl.searchParams.has('t')) {
+      curUrl.searchParams.delete('_refresh');
+      curUrl.searchParams.delete('t');
+      const cleanUrl = curUrl.pathname + (curUrl.searchParams.toString() ? '?' + curUrl.searchParams.toString() : '') + curUrl.hash;
+      window.history.replaceState(null, '', cleanUrl);
+    }
+  } catch (_) {}
 
   /* ----------------------------- Theme Swatches ----------------------------- */
   const ALL_SWATCHES = [
@@ -57,8 +75,13 @@
     { id: 'C3D0C3', name: '奶油青綠', family: '奶油綠色系', hex: '#C3D0C3' }
   ];
 
-  const QUICK_CATEGORIES = ['3C', '家電', '服飾', '包袋', '文具', '運動', '生活'];
-  const QUICK_ICONS = ['📱', '✏️', '💻', '🎧', '📷', '⌚️', '🎒', '👟', '☕️', '📚', '🛋️', '🚲'];
+  const ITEM_CATEGORIES = ['3C', '家電', '服飾', '包袋', '文具', '運動', '生活'];
+  const ITEM_ICONS = ['📱', '✏️', '💻', '🎧', '📷', '⌚️', '🎒', '👟', '☕️', '📚', '🛋️', '🚲'];
+
+  const SUB_CATEGORIES = ['影音', '雲端', '音樂', 'AI', '軟體', '會員', '生活'];
+  const SUB_ICONS = ['📺', '☁️', '🎵', '🤖', '📱', '📰', '🎮', '💳', '✨', '🛡️', '📦', '🏋️'];
+  const BILLING_CYCLES = ['weekly', 'monthly', 'quarterly', 'yearly'];
+
   const SUPPORTED_CURRENCIES = ['TWD', 'USD', 'JPY', 'HKD', 'CNY', 'EUR'];
   const SUPPORTED_LANGUAGES = ['繁體中文', '簡體中文', 'English'];
 
@@ -67,61 +90,102 @@
     '繁體中文': {
       app_title: '物帳本',
       tab_home: '首頁',
-      tab_archive: '封存',
+      tab_subs: '訂閱',
       tab_stats: '數據統計',
       tab_settings: '設定',
       all_categories: '全部分類',
       sort_newest: '最新加入',
       sort_priceDesc: '金額由高到低',
-      sort_costPerUseAsc: '單次成本最低',
-      sort_usageDesc: '使用次數最多',
+      sort_dailyCostAsc: '每日成本最低',
+      sort_daysOwnedDesc: '持有天數最多',
+      sub_sort_renewalAsc: '下次扣款最近',
+      sub_sort_monthlyDesc: '每月費用由高到低',
+      sub_sort_newest: '最新加入',
       search_placeholder: '搜尋物品或分類',
+      sub_search_placeholder: '搜尋訂閱名稱、分類或備註',
       total_assets: '總資產',
       daily_cost_est: '預計每日成本',
       per_day: '/天',
-      per_use: '/次',
+      per_month: '/月',
+      per_year: '/年',
+      per_week: '/週',
+      per_quarter: '/季',
       days_owned: '持有天數',
-      usage_count: '使用次數',
       goal_reached_badge: '已達標',
       empty_home_title: '目前沒有物品紀錄',
       empty_home_sub: '點擊右上角「+」新增你的第一件物品',
       add_first_item: '新增物品',
       load_sample: '載入範例物品',
-      empty_archive_title: '尚無封存物品',
-      empty_archive_sub: '已淘汰或轉售的物品封存後會保存在這裡',
-      total_price_prefix: '總價',
-      restore_home: '還原至首頁',
-      delete_forever: '永久刪除',
-      monthly_usage: '本月使用次數',
+      // Subscriptions
+      sub_monthly_total: '每月預估支出',
+      sub_yearly_total: '每年預估支出',
+      sub_empty_title: '目前沒有訂閱紀錄',
+      sub_empty_sub: '獨立記錄各項固定訂閱服務，與物品帳本分開計算',
+      sub_add_btn: '新增訂閱',
+      sub_load_sample: '載入範例訂閱',
+      sub_paused: '已暫停',
+      sub_active: '進行中',
+      sub_due_today: '今日扣款',
+      sub_due_in: (d) => `${d} 天後扣款`,
+      cycle_weekly: '每週',
+      cycle_monthly: '每月',
+      cycle_quarterly: '每季',
+      cycle_yearly: '每年',
+      sub_detail_title: '訂閱詳情',
+      sub_form_add: '新增訂閱',
+      sub_form_edit: '編輯訂閱',
+      sub_field_name: '訂閱名稱',
+      sub_field_name_ph: '例：iCloud+ 200GB',
+      sub_field_price: '每期費用',
+      sub_field_cycle: '扣款週期',
+      sub_field_next_date: '下次扣款日',
+      sub_field_note: '備註（選填）',
+      sub_field_note_ph: '例：信用卡自動扣款、家庭方案',
+      sub_field_active: '目前訂閱狀態',
+      sub_metric_cycle: '每期費用',
+      sub_metric_monthly: '換算每月',
+      sub_metric_daily: '換算每日',
+      sub_meta_cycle: '扣款週期',
+      sub_meta_next: '下次扣款日',
+      sub_meta_yearly: '換算每年',
+      sub_meta_note: '備註',
+      sub_pause_action: '暫停此訂閱',
+      sub_resume_action: '恢復訂閱',
+      sub_delete_action: '刪除訂閱',
+      sub_confirm_delete_title: '刪除訂閱',
+      sub_confirm_delete_msg: (name) => `確定要永久刪除訂閱「${name}」嗎？此操作無法復原。`,
+      toast_sub_paused: '已暫停訂閱',
+      toast_sub_resumed: '已恢復訂閱',
+      toast_sub_deleted: '已刪除訂閱',
+      toast_sub_sample_loaded: '已載入 3 筆範例訂閱',
+      // Stats (Items only)
+      total_items_count: '持有物品數',
       achieved_goals: '已達成目標',
-      lowest_cost_title: '單次成本最低',
+      lowest_daily_title: '每日成本最低',
       no_stats_yet: '尚無統計資料',
       category_breakdown: '資產分類統計',
       no_category_data: '尚無分類資料',
+      // Settings
       sec_general: '一般',
       default_currency: '預設貨幣',
       app_language: '應用語言',
       lang_footnote: '切換語言後將立即套用至目前介面。',
-      sec_items_display: '物品與顯示',
-      default_usage_mode: '預設使用模式',
-      default_usage_desc: '新增物品時預設選取此模式，每個物品仍可單獨修改。',
-      mode_manual: '手動計次',
-      mode_auto: '自動計算',
-      mode_auto_hint: '依使用頻率自動估算次數',
-      mode_manual_hint: '每次使用手動點擊累計次數',
-      home_display: '首頁顯示',
-      home_display_desc: '僅對自動計算的物品生效，手動計次的物品始終顯示使用次數。',
-      display_per_use: '按次',
-      display_per_period: '按週期',
-      example_per_use: (sym) => `例：使用次數 120 · ${sym}8.30/次`,
-      example_per_period: (sym) => `例：持有天數 120 · ${sym}8.30/天`,
+      sec_display: '介面顯示',
       show_search_btn: '顯示搜尋按鈕',
       sec_backup: '資料備份',
       export_btn: '匯出',
       import_btn: '匯入',
-      backup_footnote: '將所有物品匯出為 JSON 檔案，可在其他裝置匯入（與 SwiftUI 版格式相容）。匯入只會新增新物品，不會修改已有物品。',
+      backup_footnote: '將物品紀錄與訂閱紀錄一併匯出為 JSON 備份檔。匯入只會新增新紀錄，不會覆寫已有資料。',
+      sec_update: '版本與更新',
+      check_update_btn: '檢查更新',
+      checking_update: '正在檢查更新...',
+      update_found_toast: (v) => `發現新版 v${v}，正在更新...`,
+      update_latest_toast: (v) => `目前已是最新版本（v${v}）`,
+      update_failed_toast: '無法連線檢查更新，請確認網路狀態。',
+      update_footnote: '透過獨立版本檔直接向伺服器確認最新版，發現新版時會自動清除快取並重新載入。',
       pwa_tip_title: '安裝到 iPhone 主畫面',
       pwa_tip_desc: '在 Safari 點擊下方「分享」按鈕，選擇「加入主畫面」，即可像原生 App 一樣全螢幕離線使用。',
+      // Item Form & Detail
       form_add_title: '新增物品',
       form_edit_title: '編輯物品',
       cancel: '取消',
@@ -138,36 +202,27 @@
       field_custom_cat: '自訂分類',
       field_custom_icon: '自訂圖示（Emoji）',
       sec_color: '低飽和標籤配色',
-      sec_calc_goal: '使用計算與目標',
-      field_manual_count: '目前使用次數',
-      field_auto_freq: (n) => `每週預計使用：${n} 次`,
-      field_target: '目標單次成本（選填，達標計入統計）',
+      sec_goal: '目標設定',
+      field_target_daily: '目標每日成本（選填，達標計入統計）',
       field_target_ph: '例：10.00',
       detail_title: '物品詳情',
       metric_price: '購入金額',
-      metric_cost_use: '單次成本',
       metric_daily: '每日成本',
+      metric_days: '持有天數',
       meta_purchase_date: '購入日期',
-      meta_days_owned: '已持有天數',
-      meta_usage_mode: '計算模式',
-      meta_effective_uses: '累計使用次數',
-      meta_target_cost: '目標單次成本',
+      meta_target_daily: '目標每日成本',
+      meta_goal_remain: '達標預估',
+      goal_remain_days: (d) => `再持有 ${d} 天達標`,
       days_unit: '天',
-      times_unit: '次',
-      record_use_btn: (n) => `記錄使用一次（目前 ${n} 次）`,
-      archive_item: '封存此物品',
+      items_unit: '件',
       delete_item: '刪除物品',
       confirm_delete_title: '刪除物品',
       confirm_delete_msg: (name) => `確定要永久刪除「${name}」嗎？此操作無法復原。`,
       confirm_ok: '確定',
       backup_dialog_title: '資料備份',
       export_done: '已匯出備份檔案',
-      import_success: (n) => `已成功匯入 ${n} 筆新物品。`,
+      import_success: (ni, ns) => `已成功匯入 ${ni} 筆物品與 ${ns} 筆訂閱。`,
       import_error: '匯入失敗：檔案格式不正確。',
-      toast_recorded: '已記錄使用 +1 次',
-      toast_undone: '已撤銷 1 次使用紀錄',
-      toast_archived: '已封存物品',
-      toast_restored: '已還原至首頁',
       toast_deleted: '已刪除物品',
       toast_sample_loaded: '已載入 4 筆範例物品',
       uncategorized: '未分類'
@@ -175,34 +230,76 @@
     '簡體中文': {
       app_title: '物账本',
       tab_home: '首页',
-      tab_archive: '归档',
+      tab_subs: '订阅',
       tab_stats: '数据统计',
       tab_settings: '设置',
       all_categories: '全部分类',
       sort_newest: '最新加入',
       sort_priceDesc: '金额由高到低',
-      sort_costPerUseAsc: '单次成本最低',
-      sort_usageDesc: '使用次数最多',
+      sort_dailyCostAsc: '每日成本最低',
+      sort_daysOwnedDesc: '持有天数最多',
+      sub_sort_renewalAsc: '下次扣款最近',
+      sub_sort_monthlyDesc: '每月费用由高到低',
+      sub_sort_newest: '最新加入',
       search_placeholder: '搜索物品或分类',
+      sub_search_placeholder: '搜索订阅名称、分类或备注',
       total_assets: '总资产',
       daily_cost_est: '预计每日成本',
       per_day: '/天',
-      per_use: '/次',
+      per_month: '/月',
+      per_year: '/年',
+      per_week: '/周',
+      per_quarter: '/季',
       days_owned: '持有天数',
-      usage_count: '使用次数',
       goal_reached_badge: '已达标',
       empty_home_title: '目前没有物品记录',
       empty_home_sub: '点击右上角“+”添加你的第一件物品',
       add_first_item: '添加物品',
       load_sample: '载入示例物品',
-      empty_archive_title: '暂无归档物品',
-      empty_archive_sub: '已淘汰或转售的物品归档后会保存在这里',
-      total_price_prefix: '总价',
-      restore_home: '还原至首页',
-      delete_forever: '永久删除',
-      monthly_usage: '本月使用次数',
+      sub_monthly_total: '每月预估支出',
+      sub_yearly_total: '每年预估支出',
+      sub_empty_title: '目前没有订阅记录',
+      sub_empty_sub: '独立记录各项固定订阅服务，与物品账本分开计算',
+      sub_add_btn: '新增订阅',
+      sub_load_sample: '载入示例订阅',
+      sub_paused: '已暂停',
+      sub_active: '进行中',
+      sub_due_today: '今日扣款',
+      sub_due_in: (d) => `${d} 天后扣款`,
+      cycle_weekly: '每周',
+      cycle_monthly: '每月',
+      cycle_quarterly: '每季',
+      cycle_yearly: '每年',
+      sub_detail_title: '订阅详情',
+      sub_form_add: '新增订阅',
+      sub_form_edit: '编辑订阅',
+      sub_field_name: '订阅名称',
+      sub_field_name_ph: '例：iCloud+ 200GB',
+      sub_field_price: '每期费用',
+      sub_field_cycle: '扣款周期',
+      sub_field_next_date: '下次扣款日',
+      sub_field_note: '备注（选填）',
+      sub_field_note_ph: '例：信用卡自动扣款、家庭方案',
+      sub_field_active: '当前订阅状态',
+      sub_metric_cycle: '每期费用',
+      sub_metric_monthly: '折合每月',
+      sub_metric_daily: '折合每日',
+      sub_meta_cycle: '扣款周期',
+      sub_meta_next: '下次扣款日',
+      sub_meta_yearly: '折合每年',
+      sub_meta_note: '备注',
+      sub_pause_action: '暂停此订阅',
+      sub_resume_action: '恢复订阅',
+      sub_delete_action: '删除订阅',
+      sub_confirm_delete_title: '删除订阅',
+      sub_confirm_delete_msg: (name) => `确定要永久删除订阅“${name}”吗？此操作无法撤销。`,
+      toast_sub_paused: '已暂停订阅',
+      toast_sub_resumed: '已恢复订阅',
+      toast_sub_deleted: '已删除订阅',
+      toast_sub_sample_loaded: '已载入 3 条示例订阅',
+      total_items_count: '持有物品数',
       achieved_goals: '已达成目标',
-      lowest_cost_title: '单次成本最低',
+      lowest_daily_title: '每日成本最低',
       no_stats_yet: '暂无统计数据',
       category_breakdown: '资产分类统计',
       no_category_data: '暂无分类数据',
@@ -210,24 +307,19 @@
       default_currency: '默认货币',
       app_language: '应用语言',
       lang_footnote: '切换语言后将立即生效。',
-      sec_items_display: '物品与显示',
-      default_usage_mode: '默认使用模式',
-      default_usage_desc: '新增物品时默认选取此模式，每个物品仍可单独修改。',
-      mode_manual: '手动计次',
-      mode_auto: '自动计算',
-      mode_auto_hint: '依使用频率自动估算次数',
-      mode_manual_hint: '每次使用手动点击累计次数',
-      home_display: '首页显示',
-      home_display_desc: '仅对自动计算的物品生效，手动计次的物品始终显示使用次数。',
-      display_per_use: '按次',
-      display_per_period: '按周期',
-      example_per_use: (sym) => `例：使用次数 120 · ${sym}8.30/次`,
-      example_per_period: (sym) => `例：持有天数 120 · ${sym}8.30/天`,
+      sec_display: '界面显示',
       show_search_btn: '显示搜索按钮',
       sec_backup: '数据备份',
       export_btn: '导出',
       import_btn: '导入',
-      backup_footnote: '将所有物品导出为 JSON 文件，可在其他设备导入。导入只会新增新物品，不会修改已有物品。',
+      backup_footnote: '将物品记录与订阅记录一并导出为 JSON 备份文件。导入只会新增新记录，不会覆盖已有数据。',
+      sec_update: '版本与更新',
+      check_update_btn: '检查更新',
+      checking_update: '正在检查更新...',
+      update_found_toast: (v) => `发现新版 v${v}，正在更新...`,
+      update_latest_toast: (v) => `目前已是最新版本（v${v}）`,
+      update_failed_toast: '无法连接服务器检查更新，请确认网络状态。',
+      update_footnote: '通过独立版本文件直接向服务器查询最新版，发现新版时将自动清理缓存并强制重载。',
       pwa_tip_title: '添加到 iPhone 主屏幕',
       pwa_tip_desc: '在 Safari 点击底部“分享”按钮，选择“添加到主屏幕”，即可全屏离线使用。',
       form_add_title: '新增物品',
@@ -246,71 +338,104 @@
       field_custom_cat: '自定义分类',
       field_custom_icon: '自定义图标（Emoji）',
       sec_color: '低饱和标签配色',
-      sec_calc_goal: '使用计算与目标',
-      field_manual_count: '当前使用次数',
-      field_auto_freq: (n) => `每周预计使用：${n} 次`,
-      field_target: '目标单次成本（选填，达标计入统计）',
+      sec_goal: '目标设置',
+      field_target_daily: '目标每日成本（选填，达标计入统计）',
       field_target_ph: '例：10.00',
       detail_title: '物品详情',
       metric_price: '购入金额',
-      metric_cost_use: '单次成本',
       metric_daily: '每日成本',
+      metric_days: '持有天数',
       meta_purchase_date: '购入日期',
-      meta_days_owned: '已持有天数',
-      meta_usage_mode: '计算模式',
-      meta_effective_uses: '累计使用次数',
-      meta_target_cost: '目标单次成本',
+      meta_target_daily: '目标每日成本',
+      meta_goal_remain: '达标预估',
+      goal_remain_days: (d) => `再持有 ${d} 天达标`,
       days_unit: '天',
-      times_unit: '次',
-      record_use_btn: (n) => `记录使用一次（当前 ${n} 次）`,
-      archive_item: '归档此物品',
+      items_unit: '件',
       delete_item: '删除物品',
       confirm_delete_title: '删除物品',
       confirm_delete_msg: (name) => `确定要永久删除“${name}”吗？此操作无法撤销。`,
       confirm_ok: '确定',
       backup_dialog_title: '数据备份',
       export_done: '已导出备份文件',
-      import_success: (n) => `已成功导入 ${n} 条新物品。`,
+      import_success: (ni, ns) => `已成功导入 ${ni} 条物品与 ${ns} 条订阅。`,
       import_error: '导入失败：文件格式不正确。',
-      toast_recorded: '已记录使用 +1 次',
-      toast_undone: '已撤销 1 次使用记录',
-      toast_archived: '已归档物品',
-      toast_restored: '已还原至首页',
       toast_deleted: '已删除物品',
       toast_sample_loaded: '已载入 4 条示例物品',
       uncategorized: '未分类'
     },
     'English': {
       app_title: 'ItemLedger',
-      tab_home: 'Home',
-      tab_archive: 'Archive',
+      tab_home: 'Items',
+      tab_subs: 'Subs',
       tab_stats: 'Stats',
       tab_settings: 'Settings',
       all_categories: 'All Categories',
       sort_newest: 'Newest First',
       sort_priceDesc: 'Price: High to Low',
-      sort_costPerUseAsc: 'Lowest Cost / Use',
-      sort_usageDesc: 'Most Used',
+      sort_dailyCostAsc: 'Lowest Daily Cost',
+      sort_daysOwnedDesc: 'Most Days Owned',
+      sub_sort_renewalAsc: 'Next Renewal',
+      sub_sort_monthlyDesc: 'Monthly Cost: High to Low',
+      sub_sort_newest: 'Newest First',
       search_placeholder: 'Search items or categories',
+      sub_search_placeholder: 'Search subscriptions, categories, or notes',
       total_assets: 'Total Assets',
       daily_cost_est: 'Est. Daily Cost',
       per_day: '/day',
-      per_use: '/use',
+      per_month: '/mo',
+      per_year: '/yr',
+      per_week: '/wk',
+      per_quarter: '/qtr',
       days_owned: 'Days Owned',
-      usage_count: 'Uses',
       goal_reached_badge: 'Goal Met',
       empty_home_title: 'No Items Yet',
       empty_home_sub: 'Tap "+" in the top-right to add your first item',
       add_first_item: 'Add Item',
       load_sample: 'Load Sample Items',
-      empty_archive_title: 'No Archived Items',
-      empty_archive_sub: 'Retired or sold items will be stored here after archiving',
-      total_price_prefix: 'Price',
-      restore_home: 'Restore to Home',
-      delete_forever: 'Delete Permanently',
-      monthly_usage: 'Uses This Month',
+      sub_monthly_total: 'Est. Monthly',
+      sub_yearly_total: 'Est. Yearly',
+      sub_empty_title: 'No Subscriptions Yet',
+      sub_empty_sub: 'Track recurring subscriptions separately from your item assets',
+      sub_add_btn: 'Add Subscription',
+      sub_load_sample: 'Load Sample Subs',
+      sub_paused: 'Paused',
+      sub_active: 'Active',
+      sub_due_today: 'Due today',
+      sub_due_in: (d) => `In ${d} days`,
+      cycle_weekly: 'Weekly',
+      cycle_monthly: 'Monthly',
+      cycle_quarterly: 'Quarterly',
+      cycle_yearly: 'Yearly',
+      sub_detail_title: 'Subscription',
+      sub_form_add: 'New Subscription',
+      sub_form_edit: 'Edit Subscription',
+      sub_field_name: 'Service Name',
+      sub_field_name_ph: 'e.g. iCloud+ 200GB',
+      sub_field_price: 'Cycle Amount',
+      sub_field_cycle: 'Billing Cycle',
+      sub_field_next_date: 'Next Billing Date',
+      sub_field_note: 'Note (optional)',
+      sub_field_note_ph: 'e.g. Auto-pay card, family plan',
+      sub_field_active: 'Subscription Status',
+      sub_metric_cycle: 'Per Cycle',
+      sub_metric_monthly: 'Monthly Eq.',
+      sub_metric_daily: 'Daily Eq.',
+      sub_meta_cycle: 'Billing Cycle',
+      sub_meta_next: 'Next Billing',
+      sub_meta_yearly: 'Yearly Eq.',
+      sub_meta_note: 'Note',
+      sub_pause_action: 'Pause Subscription',
+      sub_resume_action: 'Resume Subscription',
+      sub_delete_action: 'Delete Subscription',
+      sub_confirm_delete_title: 'Delete Subscription',
+      sub_confirm_delete_msg: (name) => `Permanently delete "${name}"? This cannot be undone.`,
+      toast_sub_paused: 'Subscription paused',
+      toast_sub_resumed: 'Subscription resumed',
+      toast_sub_deleted: 'Subscription deleted',
+      toast_sub_sample_loaded: 'Loaded 3 sample subscriptions',
+      total_items_count: 'Total Items',
       achieved_goals: 'Goals Reached',
-      lowest_cost_title: 'Lowest Cost per Use',
+      lowest_daily_title: 'Lowest Daily Cost',
       no_stats_yet: 'No statistics yet',
       category_breakdown: 'Assets by Category',
       no_category_data: 'No category data yet',
@@ -318,26 +443,21 @@
       default_currency: 'Currency',
       app_language: 'Language',
       lang_footnote: 'Language changes apply immediately.',
-      sec_items_display: 'Items & Display',
-      default_usage_mode: 'Default Usage Mode',
-      default_usage_desc: 'Used by default when adding items; each item can be changed individually.',
-      mode_manual: 'Manual',
-      mode_auto: 'Auto',
-      mode_auto_hint: 'Automatically estimates uses from weekly frequency',
-      mode_manual_hint: 'Manually tap to log each use',
-      home_display: 'Home Display',
-      home_display_desc: 'Applies only to auto-calculated items. Manual items always show use count.',
-      display_per_use: 'Per Use',
-      display_per_period: 'By Period',
-      example_per_use: (sym) => `e.g. 120 Uses · ${sym}8.30/use`,
-      example_per_period: (sym) => `e.g. 120 Days · ${sym}8.30/day`,
+      sec_display: 'Display',
       show_search_btn: 'Show Search Button',
       sec_backup: 'Backup & Restore',
       export_btn: 'Export',
       import_btn: 'Import',
-      backup_footnote: 'Export all items as JSON for backup or cross-device transfer. Importing only adds new items without overwriting existing ones.',
+      backup_footnote: 'Export both items and subscriptions as JSON. Importing only adds new records without overwriting existing ones.',
+      sec_update: 'Version & Updates',
+      check_update_btn: 'Check for Updates',
+      checking_update: 'Checking for updates...',
+      update_found_toast: (v) => `New version v${v} found, updating...`,
+      update_latest_toast: (v) => `Already up to date (v${v})`,
+      update_failed_toast: 'Unable to check updates. Please check your connection.',
+      update_footnote: 'Queries uncached version.json directly and clears Service Worker caches automatically when a newer version is available.',
       pwa_tip_title: 'Add to iPhone Home Screen',
-      pwa_tip_desc: 'In Safari, tap the Share button and choose "Add to Home Screen" for full-screen offline access.',
+      pwa_tip_desc: 'In Safari, tap Share and choose "Add to Home Screen" for full-screen offline access.',
       form_add_title: 'New Item',
       form_edit_title: 'Edit Item',
       cancel: 'Cancel',
@@ -354,36 +474,27 @@
       field_custom_cat: 'Custom Category',
       field_custom_icon: 'Custom Icon (Emoji)',
       sec_color: 'Muted Label Color',
-      sec_calc_goal: 'Usage & Target',
-      field_manual_count: 'Current Use Count',
-      field_auto_freq: (n) => `Est. Weekly Uses: ${n}`,
-      field_target: 'Target Cost / Use (optional)',
+      sec_goal: 'Daily Cost Goal',
+      field_target_daily: 'Target Daily Cost (optional)',
       field_target_ph: 'e.g. 10.00',
       detail_title: 'Item Details',
       metric_price: 'Price',
-      metric_cost_use: 'Cost / Use',
       metric_daily: 'Daily Cost',
+      metric_days: 'Days Owned',
       meta_purchase_date: 'Purchased',
-      meta_days_owned: 'Days Owned',
-      meta_usage_mode: 'Mode',
-      meta_effective_uses: 'Total Uses',
-      meta_target_cost: 'Target Cost / Use',
+      meta_target_daily: 'Target Daily Cost',
+      meta_goal_remain: 'Goal Progress',
+      goal_remain_days: (d) => `${d} more days to goal`,
       days_unit: 'days',
-      times_unit: 'uses',
-      record_use_btn: (n) => `Log 1 Use (Total: ${n})`,
-      archive_item: 'Archive Item',
+      items_unit: 'items',
       delete_item: 'Delete Item',
       confirm_delete_title: 'Delete Item',
       confirm_delete_msg: (name) => `Permanently delete "${name}"? This cannot be undone.`,
       confirm_ok: 'Confirm',
       backup_dialog_title: 'Backup',
       export_done: 'Backup JSON exported',
-      import_success: (n) => `Successfully imported ${n} new item(s).`,
+      import_success: (ni, ns) => `Imported ${ni} new item(s) and ${ns} new subscription(s).`,
       import_error: 'Import failed: invalid JSON format.',
-      toast_recorded: 'Logged +1 use',
-      toast_undone: 'Undid 1 use',
-      toast_archived: 'Item archived',
-      toast_restored: 'Restored to Home',
       toast_deleted: 'Item deleted',
       toast_sample_loaded: 'Loaded 4 sample items',
       uncategorized: 'Uncategorized'
@@ -392,17 +503,17 @@
 
   /* ----------------------------- Storage Keys ------------------------------- */
   const STORAGE_ITEMS_KEY = 'washi_item_ledger_items_v1';
+  const STORAGE_SUBS_KEY = 'washi_item_ledger_subs_v1';
   const STORAGE_SETTINGS_KEY = 'washi_item_ledger_settings_v1';
 
   /* ----------------------------- App State ---------------------------------- */
   const state = {
     activeTab: 'home',
     items: [],
+    subscriptions: [],
     settings: {
       currencyCode: 'TWD',
       appLanguage: '繁體中文',
-      defaultUsageModeRaw: 'auto',
-      homeDisplayModeRaw: 'perUse',
       showSearchButton: true
     },
     home: {
@@ -411,10 +522,20 @@
       showSearchBar: false,
       searchText: ''
     },
+    subs: {
+      selectedCategory: '__ALL__',
+      sortOption: 'renewalAsc',
+      showSearchBar: false,
+      searchText: ''
+    },
     stats: {
       selectedCategory: '__ALL__'
     },
-    sheet: null // { type: 'detail', itemId } | { type: 'form', itemId: string | null }
+    updateCheck: {
+      checking: false,
+      statusText: ''
+    },
+    sheet: null
   };
 
   /* ----------------------------- Helpers ------------------------------------ */
@@ -487,6 +608,26 @@
     return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  function addCycleToDate(dateObj, cycle) {
+    const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    switch (cycle) {
+      case 'weekly':
+        d.setDate(d.getDate() + 7);
+        break;
+      case 'quarterly':
+        d.setMonth(d.getMonth() + 3);
+        break;
+      case 'yearly':
+        d.setFullYear(d.getFullYear() + 1);
+        break;
+      case 'monthly':
+      default:
+        d.setMonth(d.getMonth() + 1);
+        break;
+    }
+    return d;
+  }
+
   /* ----------------------------- Currency Format ---------------------------- */
   function getCurrencySymbol() {
     switch (state.settings.currencyCode) {
@@ -515,60 +656,116 @@
     return `${getCurrencySymbol()}${formatted}`;
   }
 
-  /* ----------------------------- Item Metrics ------------------------------- */
-  function getMetrics(item) {
+  /* ----------------------------- Item Metrics (Daily Only) ------------------ */
+  function getItemMetrics(item) {
     const now = new Date();
     const purchaseDate = new Date(item.purchaseDate);
-    const endDate = item.isArchived && item.archivedDate ? new Date(item.archivedDate) : now;
-    const daysOwned = Math.max(1, diffCalendarDays(purchaseDate, endDate) + 1);
-
-    let effectiveUsageCount;
-    if (item.usageModeRaw === 'manual') {
-      effectiveUsageCount = Math.max(0, Math.floor(item.manualCount || 0));
-    } else {
-      const freq = Number(item.autoUsesPerWeek) || 7;
-      effectiveUsageCount = Math.max(1, Math.round((daysOwned / 7.0) * freq));
-    }
-
+    const daysOwned = Math.max(1, diffCalendarDays(purchaseDate, now) + 1);
     const price = Number(item.price) || 0;
-    const costPerUse = effectiveUsageCount > 0 ? price / effectiveUsageCount : price;
     const dailyCost = price / daysOwned;
-    const target = item.targetCostPerUse != null && item.targetCostPerUse > 0 ? Number(item.targetCostPerUse) : null;
-    const isGoalReached = target !== null && costPerUse <= target;
-
-    let currentMonthUsageCount = 0;
-    if (item.usageModeRaw === 'manual') {
-      const logs = Array.isArray(item.usageLogs) ? item.usageLogs : [];
-      const curY = now.getFullYear();
-      const curM = now.getMonth();
-      currentMonthUsageCount = logs.filter((ts) => {
-        const d = new Date(ts);
-        return d.getFullYear() === curY && d.getMonth() === curM;
-      }).length;
-    } else {
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const pDay = startOfLocalDay(purchaseDate);
-      const activeStart = pDay > startOfMonth ? pDay : startOfMonth;
-      const today = startOfLocalDay(now);
-      if (activeStart <= today) {
-        const activeDays = Math.max(1, diffCalendarDays(activeStart, today) + 1);
-        const cappedDays = Math.min(activeDays, now.getDate());
-        const freq = Number(item.autoUsesPerWeek) || 7;
-        currentMonthUsageCount = Math.max(0, Math.round((cappedDays / 7.0) * freq));
-      }
+    const target = item.targetDailyCost != null && item.targetDailyCost > 0 ? Number(item.targetDailyCost) : null;
+    const isGoalReached = target !== null && dailyCost <= target;
+    let remainingDaysToGoal = 0;
+    if (target !== null && !isGoalReached) {
+      const neededTotalDays = Math.ceil(price / target);
+      remainingDaysToGoal = Math.max(1, neededTotalDays - daysOwned);
     }
 
     return {
       daysOwned,
-      effectiveUsageCount,
-      costPerUse,
       dailyCost,
       isGoalReached,
-      currentMonthUsageCount
+      remainingDaysToGoal
     };
   }
 
+  /* ----------------------------- Subscription Metrics ----------------------- */
+  function getSubMetrics(sub) {
+    const price = Number(sub.price) || 0;
+    let monthlyEquivalent = price;
+    switch (sub.billingCycle) {
+      case 'weekly':
+        monthlyEquivalent = (price * 52) / 12;
+        break;
+      case 'quarterly':
+        monthlyEquivalent = price / 3;
+        break;
+      case 'yearly':
+        monthlyEquivalent = price / 12;
+        break;
+      case 'monthly':
+      default:
+        monthlyEquivalent = price;
+        break;
+    }
+    const yearlyEquivalent = monthlyEquivalent * 12;
+    const dailyEquivalent = yearlyEquivalent / 365;
+
+    // Auto-roll nextBillingDate forward if in the past so countdown stays fresh
+    const today = startOfLocalDay(new Date());
+    let nextDate = startOfLocalDay(sub.nextBillingDate || new Date());
+    let guard = 0;
+    while (nextDate < today && guard < 120) {
+      nextDate = addCycleToDate(nextDate, sub.billingCycle);
+      guard += 1;
+    }
+    const daysUntilRenewal = Math.max(0, diffCalendarDays(today, nextDate));
+
+    return {
+      monthlyEquivalent,
+      yearlyEquivalent,
+      dailyEquivalent,
+      effectiveNextDate: nextDate,
+      daysUntilRenewal
+    };
+  }
+
+  function getCycleSuffix(cycle) {
+    switch (cycle) {
+      case 'weekly': return t('per_week');
+      case 'quarterly': return t('per_quarter');
+      case 'yearly': return t('per_year');
+      case 'monthly':
+      default: return t('per_month');
+    }
+  }
+
+  function getCycleLabel(cycle) {
+    return t(`cycle_${cycle}`) || t('cycle_monthly');
+  }
+
   /* ----------------------------- Persistence -------------------------------- */
+  function normalizeItem(raw) {
+    const targetRaw = raw.targetDailyCost != null ? raw.targetDailyCost : raw.targetCostPerUse;
+    return {
+      id: typeof raw.id === 'string' && raw.id ? raw.id : generateUUID(),
+      name: String(raw.name || '').trim() || 'Untitled',
+      price: Number(raw.price) || 0,
+      category: String(raw.category || '3C').trim() || '3C',
+      icon: String(raw.icon || '📱').trim() || '📱',
+      colorHex: safeHex(raw.colorHex),
+      purchaseDate: raw.purchaseDate ? new Date(raw.purchaseDate).toISOString() : new Date().toISOString(),
+      targetDailyCost: targetRaw != null && Number(targetRaw) > 0 ? Number(targetRaw) : null
+    };
+  }
+
+  function normalizeSub(raw) {
+    const cycle = BILLING_CYCLES.includes(raw.billingCycle) ? raw.billingCycle : 'monthly';
+    return {
+      id: typeof raw.id === 'string' && raw.id ? raw.id : generateUUID(),
+      name: String(raw.name || '').trim() || 'Untitled',
+      price: Number(raw.price) || 0,
+      billingCycle: cycle,
+      category: String(raw.category || '影音').trim() || '影音',
+      icon: String(raw.icon || '📺').trim() || '📺',
+      colorHex: safeHex(raw.colorHex),
+      nextBillingDate: raw.nextBillingDate ? new Date(raw.nextBillingDate).toISOString() : new Date().toISOString(),
+      isActive: raw.isActive !== undefined ? Boolean(raw.isActive) : true,
+      note: String(raw.note || '').trim(),
+      createdAt: raw.createdAt ? new Date(raw.createdAt).toISOString() : new Date().toISOString()
+    };
+  }
+
   function loadState() {
     try {
       const rawSettings = localStorage.getItem(STORAGE_SETTINGS_KEY);
@@ -587,30 +784,27 @@
         }
       }
     } catch (_) {}
-  }
 
-  function normalizeItem(raw) {
-    return {
-      id: typeof raw.id === 'string' && raw.id ? raw.id : generateUUID(),
-      name: String(raw.name || '').trim() || 'Untitled',
-      price: Number(raw.price) || 0,
-      category: String(raw.category || '3C').trim() || '3C',
-      icon: String(raw.icon || '📱').trim() || '📱',
-      colorHex: safeHex(raw.colorHex),
-      purchaseDate: raw.purchaseDate ? new Date(raw.purchaseDate).toISOString() : new Date().toISOString(),
-      usageModeRaw: raw.usageModeRaw === 'manual' ? 'manual' : 'auto',
-      manualCount: Number.isFinite(Number(raw.manualCount)) ? Math.max(0, Math.floor(Number(raw.manualCount))) : 1,
-      autoUsesPerWeek: Number.isFinite(Number(raw.autoUsesPerWeek)) ? Math.max(1, Math.min(21, Number(raw.autoUsesPerWeek))) : 7,
-      targetCostPerUse: raw.targetCostPerUse != null && Number(raw.targetCostPerUse) > 0 ? Number(raw.targetCostPerUse) : null,
-      isArchived: Boolean(raw.isArchived),
-      archivedDate: raw.archivedDate ? new Date(raw.archivedDate).toISOString() : null,
-      usageLogs: Array.isArray(raw.usageLogs) ? raw.usageLogs.filter(Boolean) : []
-    };
+    try {
+      const rawSubs = localStorage.getItem(STORAGE_SUBS_KEY);
+      if (rawSubs) {
+        const parsed = JSON.parse(rawSubs);
+        if (Array.isArray(parsed)) {
+          state.subscriptions = parsed.map(normalizeSub);
+        }
+      }
+    } catch (_) {}
   }
 
   function saveItems() {
     try {
       localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(state.items));
+    } catch (_) {}
+  }
+
+  function saveSubscriptions() {
+    try {
+      localStorage.setItem(STORAGE_SUBS_KEY, JSON.stringify(state.subscriptions));
     } catch (_) {}
   }
 
@@ -632,13 +826,7 @@
         icon: '💻',
         colorHex: '#A8BAC2',
         purchaseDate: daysAgo(210),
-        usageModeRaw: 'auto',
-        manualCount: 1,
-        autoUsesPerWeek: 7,
-        targetCostPerUse: 200,
-        isArchived: false,
-        archivedDate: null,
-        usageLogs: []
+        targetDailyCost: 180
       },
       {
         id: generateUUID(),
@@ -648,13 +836,7 @@
         icon: '🎧',
         colorHex: '#A9B6A0',
         purchaseDate: daysAgo(320),
-        usageModeRaw: 'auto',
-        manualCount: 1,
-        autoUsesPerWeek: 10,
-        targetCostPerUse: 20,
-        isArchived: false,
-        archivedDate: null,
-        usageLogs: []
+        targetDailyCost: 30
       },
       {
         id: generateUUID(),
@@ -664,13 +846,7 @@
         icon: '☕️',
         colorHex: '#C4AE91',
         purchaseDate: daysAgo(95),
-        usageModeRaw: 'manual',
-        manualCount: 64,
-        autoUsesPerWeek: 5,
-        targetCostPerUse: 60,
-        isArchived: false,
-        archivedDate: null,
-        usageLogs: [daysAgo(1), daysAgo(3), daysAgo(5), daysAgo(8), daysAgo(12)]
+        targetDailyCost: 40
       },
       {
         id: generateUUID(),
@@ -680,13 +856,7 @@
         icon: '🎒',
         colorHex: '#C6A3A2',
         purchaseDate: daysAgo(140),
-        usageModeRaw: 'auto',
-        manualCount: 1,
-        autoUsesPerWeek: 5,
-        targetCostPerUse: 30,
-        isArchived: false,
-        archivedDate: null,
-        usageLogs: []
+        targetDailyCost: 20
       }
     ];
     state.items.push(...samples);
@@ -695,20 +865,68 @@
     showToast(t('toast_sample_loaded'));
   }
 
+  function loadSampleSubs() {
+    const daysAhead = (n) => new Date(Date.now() + n * 86400000).toISOString();
+    const samples = [
+      {
+        id: generateUUID(),
+        name: 'iCloud+ 200GB',
+        price: 90,
+        billingCycle: 'monthly',
+        category: '雲端',
+        icon: '☁️',
+        colorHex: '#A8BAC2',
+        nextBillingDate: daysAhead(5),
+        isActive: true,
+        note: 'Apple Pay 自動扣款',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: generateUUID(),
+        name: 'Spotify Premium',
+        price: 149,
+        billingCycle: 'monthly',
+        category: '音樂',
+        icon: '🎵',
+        colorHex: '#A9B6A0',
+        nextBillingDate: daysAhead(12),
+        isActive: true,
+        note: '個人方案',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: generateUUID(),
+        name: 'YouTube Premium',
+        price: 1990,
+        billingCycle: 'yearly',
+        category: '影音',
+        icon: '📺',
+        colorHex: '#C6A3A2',
+        nextBillingDate: daysAhead(48),
+        isActive: true,
+        note: '年繳方案較划算',
+        createdAt: new Date().toISOString()
+      }
+    ];
+    state.subscriptions.push(...samples);
+    saveSubscriptions();
+    renderAll();
+    showToast(t('toast_sub_sample_loaded'));
+  }
+
   /* ----------------------------- DOM Refs ----------------------------------- */
   const el = {
     pageTitle: document.getElementById('pageTitle'),
-    homeToolbar: document.getElementById('homeToolbar'),
+    pageToolbar: document.getElementById('pageToolbar'),
     btnAdd: document.getElementById('btnAdd'),
     btnFilter: document.getElementById('btnFilter'),
     btnSort: document.getElementById('btnSort'),
     filterDot: document.getElementById('filterDot'),
     viewHome: document.getElementById('view-home'),
-    viewArchive: document.getElementById('view-archive'),
+    viewSubs: document.getElementById('view-subs'),
     viewStats: document.getElementById('view-stats'),
     viewSettings: document.getElementById('view-settings'),
     fabSearch: document.getElementById('fabSearch'),
-    fabSearchIcon: document.getElementById('fabSearchIcon'),
     popoverBackdrop: document.getElementById('popoverBackdrop'),
     popoverMenu: document.getElementById('popoverMenu'),
     sheetBackdrop: document.getElementById('sheetBackdrop'),
@@ -724,39 +942,45 @@
     banknote: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5"></rect><circle cx="12" cy="12" r="2.5"></circle><path d="M6 12h.01M18 12h.01"></path></svg>`,
     calendarClock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"></rect><line x1="8" y1="2" x2="8" y2="6"></line><line x1="16" y1="2" x2="16" y2="6"></line><line x1="3" y1="9" x2="21" y2="9"></line><circle cx="12" cy="15" r="2.5"></circle></svg>`,
     calendar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"></rect><line x1="8" y1="2" x2="8" y2="6"></line><line x1="16" y1="2" x2="16" y2="6"></line><line x1="3" y1="9" x2="21" y2="9"></line></svg>`,
+    repeat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>`,
+    creditCard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><line x1="2" y1="10" x2="22" y2="10"></line><line x1="6" y1="15" x2="10" y2="15"></line></svg>`,
+    cube: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>`,
     sealCheck: `<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M8.603 3.799A4.49 4.49 0 0 1 12 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 0 1 3.498 1.307 4.491 4.491 0 0 1 1.307 3.497A4.49 4.49 0 0 1 21.75 12a4.49 4.49 0 0 1-1.549 3.397 4.491 4.491 0 0 1-1.307 3.497 4.491 4.491 0 0 1-3.497 1.307A4.49 4.49 0 0 1 12 21.75a4.49 4.49 0 0 1-3.397-1.549 4.49 4.49 0 0 1-3.498-1.306 4.491 4.491 0 0 1-1.307-3.498A4.49 4.49 0 0 1 2.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 0 1 1.307-3.497 4.49 4.49 0 0 1 3.497-1.307Zm7.007 6.387a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd"/></svg>`,
     arrowDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`,
     tray: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>`,
-    archive: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1.5"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><line x1="10" y1="12" x2="14" y2="12"></line></svg>`,
-    ellipsis: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><circle cx="8.5" cy="12" r="1" fill="currentColor"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle><circle cx="15.5" cy="12" r="1" fill="currentColor"></circle></svg>`,
     chevronsUpDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>`,
     check: `<svg class="popover-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
     search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.65" y1="16.65" x2="21" y2="21"></line></svg>`,
     closeX: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`,
     dollar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 1.5 5 4.5a2.5 2.5 0 0 1-5 0"></path><line x1="12" y1="6.5" x2="12" y2="17.5"></line></svg>`,
     globe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"></path></svg>`,
-    tap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v4"></path><path d="M14 10V4a2 2 0 0 0-4 0v6"></path><path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>`,
     upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>`,
     download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`,
+    refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>`,
     shareIos: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>`,
-    plusCircle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>`
+    pause: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`,
+    play: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`
   };
 
-  /* ----------------------------- Renderers ---------------------------------- */
+  /* ----------------------------- Render Chrome ------------------------------ */
   function updateChrome() {
     const titleMap = {
       home: t('app_title'),
-      archive: t('tab_archive'),
+      subs: t('tab_subs'),
       stats: t('tab_stats'),
       settings: t('tab_settings')
     };
     el.pageTitle.textContent = titleMap[state.activeTab] || t('app_title');
     document.title = t('app_title');
 
-    el.homeToolbar.classList.toggle('hidden', state.activeTab !== 'home');
-    el.filterDot.classList.toggle('hidden', state.home.selectedCategory === '__ALL__');
+    const showToolbar = state.activeTab === 'home' || state.activeTab === 'subs';
+    el.pageToolbar.classList.toggle('hidden', !showToolbar);
 
-    // Bottom tab labels
+    const hasActiveFilter =
+      (state.activeTab === 'home' && state.home.selectedCategory !== '__ALL__') ||
+      (state.activeTab === 'subs' && state.subs.selectedCategory !== '__ALL__');
+    el.filterDot.classList.toggle('hidden', !hasActiveFilter);
+
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       const tab = btn.dataset.tab;
       btn.classList.toggle('active', tab === state.activeTab);
@@ -766,24 +990,20 @@
       }
     });
 
-    // Views visibility
     el.viewHome.classList.toggle('active', state.activeTab === 'home');
-    el.viewArchive.classList.toggle('active', state.activeTab === 'archive');
+    el.viewSubs.classList.toggle('active', state.activeTab === 'subs');
     el.viewStats.classList.toggle('active', state.activeTab === 'stats');
     el.viewSettings.classList.toggle('active', state.activeTab === 'settings');
 
-    // Floating Search FAB
-    const showFab = state.activeTab === 'home' && state.settings.showSearchButton;
+    const showFab = showToolbar && state.settings.showSearchButton;
     el.fabSearch.classList.toggle('hidden', !showFab);
-    el.fabSearch.innerHTML = state.home.showSearchBar ? ICONS.closeX : ICONS.search;
+    const isSearchOpen = state.activeTab === 'home' ? state.home.showSearchBar : state.subs.showSearchBar;
+    el.fabSearch.innerHTML = isSearchOpen ? ICONS.closeX : ICONS.search;
   }
 
-  function getActiveItems() {
-    return state.items.filter((i) => !i.isArchived);
-  }
-
+  /* ----------------------------- Render Home (Items) ------------------------ */
   function getHomeFilteredItems() {
-    let list = getActiveItems();
+    let list = state.items;
     if (state.home.selectedCategory !== '__ALL__') {
       list = list.filter((i) => i.category === state.home.selectedCategory);
     }
@@ -799,11 +1019,11 @@
       case 'priceDesc':
         sorted.sort((a, b) => b.price - a.price);
         break;
-      case 'costPerUseAsc':
-        sorted.sort((a, b) => getMetrics(a).costPerUse - getMetrics(b).costPerUse);
+      case 'dailyCostAsc':
+        sorted.sort((a, b) => getItemMetrics(a).dailyCost - getItemMetrics(b).dailyCost);
         break;
-      case 'usageDesc':
-        sorted.sort((a, b) => getMetrics(b).effectiveUsageCount - getMetrics(a).effectiveUsageCount);
+      case 'daysOwnedDesc':
+        sorted.sort((a, b) => getItemMetrics(b).daysOwned - getItemMetrics(a).daysOwned);
         break;
       case 'newest':
       default:
@@ -816,34 +1036,31 @@
   function renderHome() {
     const filtered = getHomeFilteredItems();
     const totalAssets = filtered.reduce((acc, i) => acc + i.price, 0);
-    const estDailyCost = filtered.reduce((acc, i) => acc + getMetrics(i).dailyCost, 0);
+    const estDailyCost = filtered.reduce((acc, i) => acc + getItemMetrics(i).dailyCost, 0);
 
     let html = '';
 
-    // Search Bar
     if (state.home.showSearchBar) {
       html += `
         <div class="search-capsule">
           ${ICONS.search}
           <input id="homeSearchInput" type="search" value="${escHtml(state.home.searchText)}" placeholder="${escHtml(t('search_placeholder'))}" autocomplete="off" />
-          ${state.home.searchText ? `<button type="button" class="search-clear-btn" id="btnClearSearch" aria-label="清除搜尋">✕</button>` : ''}
+          ${state.home.searchText ? `<button type="button" class="search-clear-btn" id="btnClearHomeSearch" aria-label="清除搜尋">✕</button>` : ''}
         </div>
       `;
     }
 
-    // Active Category Tag
     if (state.home.selectedCategory !== '__ALL__') {
       html += `
         <div class="active-filters-row">
           <span class="filter-tag">
             ${escHtml(state.home.selectedCategory)}
-            <button type="button" id="btnClearCategory" aria-label="清除分類篩選">✕</button>
+            <button type="button" id="btnClearHomeCategory" aria-label="清除分類篩選">✕</button>
           </span>
         </div>
       `;
     }
 
-    // Summary Card
     html += `
       <div class="washi-card">
         <div class="summary-grid">
@@ -865,9 +1082,8 @@
       </div>
     `;
 
-    // Items List or Empty State
     if (filtered.length === 0) {
-      const hasAnyItems = getActiveItems().length > 0;
+      const hasAnyItems = state.items.length > 0;
       html += `
         <div class="washi-card empty-card">
           <span style="color: var(--accent-oat); display:inline-flex;">${ICONS.tray}</span>
@@ -876,8 +1092,8 @@
           ${
             !hasAnyItems
               ? `<div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:6px;">
-                   <button type="button" class="empty-cta" id="btnEmptyAdd">${escHtml(t('add_first_item'))}</button>
-                   <button type="button" class="chip-btn" style="padding:10px 18px;" id="btnLoadSample">${escHtml(t('load_sample'))}</button>
+                   <button type="button" class="empty-cta" id="btnEmptyAddItem">${escHtml(t('add_first_item'))}</button>
+                   <button type="button" class="chip-btn" style="padding:10px 18px;" id="btnLoadSampleItems">${escHtml(t('load_sample'))}</button>
                  </div>`
               : ''
           }
@@ -886,17 +1102,7 @@
     } else {
       html += `<div class="item-list">`;
       for (const item of filtered) {
-        const m = getMetrics(item);
-        const showByPeriod =
-          item.usageModeRaw === 'auto' && state.settings.homeDisplayModeRaw === 'perPeriod';
-        const costText = showByPeriod
-          ? `${formatDecimal(m.dailyCost)}${t('per_day')}`
-          : `${formatDecimal(m.costPerUse)}${t('per_use')}`;
-        const rightNum = showByPeriod
-          ? m.daysOwned.toLocaleString('en-US')
-          : m.effectiveUsageCount.toLocaleString('en-US');
-        const rightLabel = showByPeriod ? t('days_owned') : t('usage_count');
-
+        const m = getItemMetrics(item);
         html += `
           <button type="button" class="item-row-card" data-item-id="${escHtml(item.id)}">
             <div class="item-icon-box" style="background-color: ${hexToRgba(item.colorHex, 0.28)};">
@@ -908,11 +1114,11 @@
                 ${m.isGoalReached ? `<span class="goal-badge">✓ ${escHtml(t('goal_reached_badge'))}</span>` : ''}
               </div>
               <div class="item-price">${escHtml(formatWhole(item.price))}</div>
-              <div class="item-sub">${escHtml(costText)}</div>
+              <div class="item-sub">${escHtml(formatDecimal(m.dailyCost))}${escHtml(t('per_day'))}</div>
             </div>
             <div class="item-metric">
-              <div class="item-metric-num">${escHtml(rightNum)}</div>
-              <div class="item-metric-label">${escHtml(rightLabel)}</div>
+              <div class="item-metric-num">${m.daysOwned.toLocaleString('en-US')}</div>
+              <div class="item-metric-label">${escHtml(t('days_owned'))}</div>
             </div>
           </button>
         `;
@@ -922,7 +1128,6 @@
 
     el.viewHome.innerHTML = html;
 
-    // Bind Home dynamic events
     const searchInput = document.getElementById('homeSearchInput');
     if (searchInput) {
       searchInput.addEventListener('input', (e) => {
@@ -936,117 +1141,215 @@
         }
       });
     }
-    const clearSearch = document.getElementById('btnClearSearch');
-    if (clearSearch) {
-      clearSearch.addEventListener('click', () => {
-        state.home.searchText = '';
-        renderHome();
-        document.getElementById('homeSearchInput')?.focus();
-      });
-    }
-    const clearCat = document.getElementById('btnClearCategory');
-    if (clearCat) {
-      clearCat.addEventListener('click', () => {
-        state.home.selectedCategory = '__ALL__';
-        renderAll();
-      });
-    }
-    document.getElementById('btnEmptyAdd')?.addEventListener('click', () => openFormSheet(null));
-    document.getElementById('btnLoadSample')?.addEventListener('click', loadSampleItems);
+    document.getElementById('btnClearHomeSearch')?.addEventListener('click', () => {
+      state.home.searchText = '';
+      renderHome();
+      document.getElementById('homeSearchInput')?.focus();
+    });
+    document.getElementById('btnClearHomeCategory')?.addEventListener('click', () => {
+      state.home.selectedCategory = '__ALL__';
+      renderAll();
+    });
+    document.getElementById('btnEmptyAddItem')?.addEventListener('click', () => openItemFormSheet(null));
+    document.getElementById('btnLoadSampleItems')?.addEventListener('click', loadSampleItems);
 
     el.viewHome.querySelectorAll('.item-row-card').forEach((card) => {
-      card.addEventListener('click', () => openDetailSheet(card.dataset.itemId));
+      card.addEventListener('click', () => openItemDetailSheet(card.dataset.itemId));
     });
   }
 
-  function renderArchive() {
-    const archived = state.items
-      .filter((i) => i.isArchived)
-      .sort((a, b) => new Date(b.archivedDate || 0) - new Date(a.archivedDate || 0));
-
-    if (archived.length === 0) {
-      el.viewArchive.innerHTML = `
-        <div class="washi-card empty-card">
-          <span style="color: var(--accent-slate); display:inline-flex;">${ICONS.archive}</span>
-          <div class="empty-title">${escHtml(t('empty_archive_title'))}</div>
-          <div class="empty-sub">${escHtml(t('empty_archive_sub'))}</div>
-        </div>
-      `;
-      return;
+  /* ----------------------------- Render Subscriptions (Independent) --------- */
+  function getFilteredSubs() {
+    let list = state.subscriptions;
+    if (state.subs.selectedCategory !== '__ALL__') {
+      list = list.filter((s) => s.category === state.subs.selectedCategory);
+    }
+    const q = state.subs.searchText.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.category.toLowerCase().includes(q) ||
+          (s.note && s.note.toLowerCase().includes(q))
+      );
     }
 
-    let html = `<div class="item-list">`;
-    for (const item of archived) {
-      const m = getMetrics(item);
+    const sorted = [...list];
+    switch (state.subs.sortOption) {
+      case 'monthlyDesc':
+        sorted.sort((a, b) => getSubMetrics(b).monthlyEquivalent - getSubMetrics(a).monthlyEquivalent);
+        break;
+      case 'newest':
+        sorted.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        break;
+      case 'renewalAsc':
+      default:
+        sorted.sort((a, b) => {
+          if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+          return getSubMetrics(a).daysUntilRenewal - getSubMetrics(b).daysUntilRenewal;
+        });
+        break;
+    }
+    return sorted;
+  }
+
+  function renderSubs() {
+    const filtered = getFilteredSubs();
+    const activeFiltered = filtered.filter((s) => s.isActive);
+    const monthlyTotal = activeFiltered.reduce((acc, s) => acc + getSubMetrics(s).monthlyEquivalent, 0);
+    const yearlyTotal = activeFiltered.reduce((acc, s) => acc + getSubMetrics(s).yearlyEquivalent, 0);
+
+    let html = '';
+
+    if (state.subs.showSearchBar) {
       html += `
-        <div class="item-row-card" style="cursor: default;">
-          <div class="item-icon-box sm" style="background-color: ${hexToRgba(item.colorHex, 0.25)};">
-            ${escHtml(item.icon)}
-          </div>
-          <div class="item-info">
-            <div class="item-name">${escHtml(item.name)}</div>
-            <div class="item-sub">${escHtml(t('total_price_prefix'))} ${escHtml(formatWhole(item.price))} · ${escHtml(formatDecimal(m.costPerUse))}${escHtml(t('per_use'))}</div>
-          </div>
-          <button type="button" class="archive-menu-btn" data-archive-menu="${escHtml(item.id)}" aria-label="封存選項">
-            ${ICONS.ellipsis}
-          </button>
+        <div class="search-capsule">
+          ${ICONS.search}
+          <input id="subSearchInput" type="search" value="${escHtml(state.subs.searchText)}" placeholder="${escHtml(t('sub_search_placeholder'))}" autocomplete="off" />
+          ${state.subs.searchText ? `<button type="button" class="search-clear-btn" id="btnClearSubSearch" aria-label="清除搜尋">✕</button>` : ''}
         </div>
       `;
     }
-    html += `</div>`;
-    el.viewArchive.innerHTML = html;
 
-    el.viewArchive.querySelectorAll('[data-archive-menu]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const itemId = btn.dataset.archiveMenu;
-        const item = state.items.find((x) => x.id === itemId);
-        if (!item) return;
-        openPopover(btn, [
-          {
-            label: t('restore_home'),
-            onClick: () => {
-              item.isArchived = false;
-              item.archivedDate = null;
-              saveItems();
-              renderAll();
-              showToast(t('toast_restored'));
-            }
-          },
-          {
-            label: t('delete_forever'),
-            danger: true,
-            onClick: () => confirmDeleteItem(item)
+    if (state.subs.selectedCategory !== '__ALL__') {
+      html += `
+        <div class="active-filters-row">
+          <span class="filter-tag">
+            ${escHtml(state.subs.selectedCategory)}
+            <button type="button" id="btnClearSubCategory" aria-label="清除分類篩選">✕</button>
+          </span>
+        </div>
+      `;
+    }
+
+    html += `
+      <div class="washi-card">
+        <div class="summary-grid">
+          <div class="summary-col">
+            <div class="summary-label">
+              <span style="color: var(--accent-slate); display:inline-flex;">${ICONS.repeat}</span>
+              <span>${escHtml(t('sub_monthly_total'))}</span>
+            </div>
+            <div class="summary-value">${escHtml(formatWhole(monthlyTotal))}</div>
+          </div>
+          <div class="summary-col">
+            <div class="summary-label">
+              <span style="color: var(--accent-rose); display:inline-flex;">${ICONS.calendar}</span>
+              <span>${escHtml(t('sub_yearly_total'))}</span>
+            </div>
+            <div class="summary-value">${escHtml(formatWhole(yearlyTotal))}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (filtered.length === 0) {
+      const hasAnySubs = state.subscriptions.length > 0;
+      html += `
+        <div class="washi-card empty-card">
+          <span style="color: var(--accent-slate); display:inline-flex;">${ICONS.creditCard}</span>
+          <div class="empty-title">${escHtml(t('sub_empty_title'))}</div>
+          <div class="empty-sub">${escHtml(t('sub_empty_sub'))}</div>
+          ${
+            !hasAnySubs
+              ? `<div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:6px;">
+                   <button type="button" class="empty-cta" id="btnEmptyAddSub">${escHtml(t('sub_add_btn'))}</button>
+                   <button type="button" class="chip-btn" style="padding:10px 18px;" id="btnLoadSampleSubs">${escHtml(t('sub_load_sample'))}</button>
+                 </div>`
+              : ''
           }
-        ]);
+        </div>
+      `;
+    } else {
+      html += `<div class="item-list">`;
+      for (const sub of filtered) {
+        const m = getSubMetrics(sub);
+        const renewalText = !sub.isActive
+          ? t('sub_paused')
+          : m.daysUntilRenewal === 0
+            ? t('sub_due_today')
+            : t('sub_due_in', m.daysUntilRenewal);
+        const isSoon = sub.isActive && m.daysUntilRenewal <= 3;
+
+        html += `
+          <button type="button" class="item-row-card ${sub.isActive ? '' : 'is-paused'}" data-sub-id="${escHtml(sub.id)}">
+            <div class="item-icon-box" style="background-color: ${hexToRgba(sub.colorHex, 0.28)};">
+              ${escHtml(sub.icon)}
+            </div>
+            <div class="item-info">
+              <div class="item-title-line">
+                <span class="item-name">${escHtml(sub.name)}</span>
+                ${!sub.isActive ? `<span class="paused-badge">${escHtml(t('sub_paused'))}</span>` : ''}
+              </div>
+              <div class="item-price">${escHtml(formatWhole(sub.price))}${escHtml(getCycleSuffix(sub.billingCycle))}</div>
+              <div class="renewal-pill ${isSoon ? 'soon' : ''}">${escHtml(renewalText)} · ${escHtml(formatDecimal(m.dailyEquivalent))}${escHtml(t('per_day'))}</div>
+            </div>
+            <div class="item-metric">
+              <div class="item-metric-num" style="font-size:20px;">${escHtml(formatWhole(m.monthlyEquivalent))}</div>
+              <div class="item-metric-label">${escHtml(t('per_month'))}</div>
+            </div>
+          </button>
+        `;
+      }
+      html += `</div>`;
+    }
+
+    el.viewSubs.innerHTML = html;
+
+    const searchInput = document.getElementById('subSearchInput');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        state.subs.searchText = e.target.value;
+        const caret = e.target.selectionStart;
+        renderSubs();
+        const nextInput = document.getElementById('subSearchInput');
+        if (nextInput) {
+          nextInput.focus();
+          try { nextInput.setSelectionRange(caret, caret); } catch (_) {}
+        }
       });
+    }
+    document.getElementById('btnClearSubSearch')?.addEventListener('click', () => {
+      state.subs.searchText = '';
+      renderSubs();
+      document.getElementById('subSearchInput')?.focus();
+    });
+    document.getElementById('btnClearSubCategory')?.addEventListener('click', () => {
+      state.subs.selectedCategory = '__ALL__';
+      renderAll();
+    });
+    document.getElementById('btnEmptyAddSub')?.addEventListener('click', () => openSubFormSheet(null));
+    document.getElementById('btnLoadSampleSubs')?.addEventListener('click', loadSampleSubs);
+
+    el.viewSubs.querySelectorAll('.item-row-card').forEach((card) => {
+      card.addEventListener('click', () => openSubDetailSheet(card.dataset.subId));
     });
   }
 
+  /* ----------------------------- Render Stats (Items Only) ------------------ */
   function renderStats() {
-    const active = getActiveItems();
-    const monthlyUsageTotal = active.reduce((acc, i) => acc + getMetrics(i).currentMonthUsageCount, 0);
-    const achievedGoalCount = active.filter((i) => getMetrics(i).isGoalReached).length;
+    const items = state.items;
+    const achievedGoalCount = items.filter((i) => getItemMetrics(i).isGoalReached).length;
 
-    let lowestCostItem = null;
-    let lowestCostVal = Infinity;
-    for (const item of active) {
-      const cpu = getMetrics(item).costPerUse;
-      if (cpu < lowestCostVal) {
-        lowestCostVal = cpu;
-        lowestCostItem = item;
+    let lowestDailyItem = null;
+    let lowestDailyVal = Infinity;
+    for (const item of items) {
+      const dc = getItemMetrics(item).dailyCost;
+      if (dc < lowestDailyVal) {
+        lowestDailyVal = dc;
+        lowestDailyItem = item;
       }
     }
 
-    const cats = Array.from(new Set(active.map((i) => i.category))).sort();
+    const cats = Array.from(new Set(items.map((i) => i.category))).sort();
     if (state.stats.selectedCategory !== '__ALL__' && !cats.includes(state.stats.selectedCategory)) {
       state.stats.selectedCategory = '__ALL__';
     }
 
     const scopedItems =
       state.stats.selectedCategory === '__ALL__'
-        ? active
-        : active.filter((i) => i.category === state.stats.selectedCategory);
+        ? items
+        : items.filter((i) => i.category === state.stats.selectedCategory);
     const scopedTotal = scopedItems.reduce((acc, i) => acc + i.price, 0);
 
     const grouped = new Map();
@@ -1066,15 +1369,15 @@
     const selectedCatLabel =
       state.stats.selectedCategory === '__ALL__' ? t('all_categories') : state.stats.selectedCategory;
 
-    let html = `
+    el.viewStats.innerHTML = `
       <div class="washi-card">
         <div class="summary-grid">
           <div class="summary-col">
             <div class="summary-label">
-              <span style="color: var(--accent-oat); display:inline-flex;">${ICONS.calendar}</span>
-              <span>${escHtml(t('monthly_usage'))}</span>
+              <span style="color: var(--accent-oat); display:inline-flex;">${ICONS.cube}</span>
+              <span>${escHtml(t('total_items_count'))}</span>
             </div>
-            <div class="summary-value">${monthlyUsageTotal.toLocaleString('en-US')}</div>
+            <div class="summary-value">${items.length.toLocaleString('en-US')}</div>
           </div>
           <div class="summary-col">
             <div class="summary-label">
@@ -1089,16 +1392,16 @@
       <div class="washi-card">
         <h2 class="card-section-title">
           <span style="color: var(--text-primary); display:inline-flex;">${ICONS.arrowDown}</span>
-          <span>${escHtml(t('lowest_cost_title'))}</span>
+          <span>${escHtml(t('lowest_daily_title'))}</span>
         </h2>
         ${
-          lowestCostItem
-            ? `<button type="button" class="best-item-row" id="btnBestItem" data-item-id="${escHtml(lowestCostItem.id)}">
-                 <div class="item-icon-box sm" style="background-color: ${hexToRgba(lowestCostItem.colorHex, 0.28)};">
-                   ${escHtml(lowestCostItem.icon)}
+          lowestDailyItem
+            ? `<button type="button" class="best-item-row" id="btnBestItem" data-item-id="${escHtml(lowestDailyItem.id)}">
+                 <div class="item-icon-box sm" style="background-color: ${hexToRgba(lowestDailyItem.colorHex, 0.28)};">
+                   ${escHtml(lowestDailyItem.icon)}
                  </div>
-                 <span class="best-item-name">${escHtml(lowestCostItem.name)}</span>
-                 <span class="best-item-cost">${escHtml(formatDecimal(lowestCostVal))}</span>
+                 <span class="best-item-name">${escHtml(lowestDailyItem.name)}</span>
+                 <span class="best-item-cost">${escHtml(formatDecimal(lowestDailyVal))}${escHtml(t('per_day'))}</span>
                </button>`
             : `<div class="settings-desc" style="font-size:14px;">${escHtml(t('no_stats_yet'))}</div>`
         }
@@ -1142,10 +1445,8 @@
       </div>
     `;
 
-    el.viewStats.innerHTML = html;
-
     document.getElementById('btnBestItem')?.addEventListener('click', (e) => {
-      openDetailSheet(e.currentTarget.dataset.itemId);
+      openItemDetailSheet(e.currentTarget.dataset.itemId);
     });
 
     document.getElementById('btnStatsCategory')?.addEventListener('click', (e) => {
@@ -1172,6 +1473,7 @@
     });
   }
 
+  /* ----------------------------- Render Settings ---------------------------- */
   function renderSettings() {
     const s = state.settings;
     const isStandalone =
@@ -1208,46 +1510,7 @@
       </div>
       <div class="settings-footnote">${escHtml(t('lang_footnote'))}</div>
 
-      <div class="settings-section-header">${escHtml(t('sec_items_display'))}</div>
-
-      <div class="washi-card pad-16" style="display:flex; flex-direction:column; gap:14px;">
-        <div style="display:flex; align-items:flex-start; gap:12px;">
-          <div class="icon-badge" style="background-color: var(--accent-oat);">${ICONS.tap}</div>
-          <div>
-            <div class="settings-sub-title">${escHtml(t('default_usage_mode'))}</div>
-            <div class="settings-desc">${escHtml(t('default_usage_desc'))}</div>
-          </div>
-        </div>
-        <div class="segmented-control" id="segDefaultMode">
-          <button type="button" class="segmented-option ${s.defaultUsageModeRaw === 'manual' ? 'active' : ''}" data-val="manual">${escHtml(t('mode_manual'))}</button>
-          <button type="button" class="segmented-option ${s.defaultUsageModeRaw === 'auto' ? 'active' : ''}" data-val="auto">${escHtml(t('mode_auto'))}</button>
-        </div>
-        <div class="settings-desc" style="margin-top:-4px;">
-          ${escHtml(s.defaultUsageModeRaw === 'auto' ? t('mode_auto_hint') : t('mode_manual_hint'))}
-        </div>
-      </div>
-
-      <div class="washi-card pad-16" style="display:flex; flex-direction:column; gap:14px;">
-        <div style="display:flex; align-items:flex-start; gap:12px;">
-          <div class="icon-badge" style="background-color: var(--accent-slate);">${ICONS.calendar}</div>
-          <div>
-            <div class="settings-sub-title">${escHtml(t('home_display'))}</div>
-            <div class="settings-desc">${escHtml(t('home_display_desc'))}</div>
-          </div>
-        </div>
-        <div class="segmented-control" id="segHomeDisplay">
-          <button type="button" class="segmented-option ${s.homeDisplayModeRaw === 'perUse' ? 'active' : ''}" data-val="perUse">${escHtml(t('display_per_use'))}</button>
-          <button type="button" class="segmented-option ${s.homeDisplayModeRaw === 'perPeriod' ? 'active' : ''}" data-val="perPeriod">${escHtml(t('display_per_period'))}</button>
-        </div>
-        <div class="settings-desc" style="margin-top:-4px;">
-          ${escHtml(
-            s.homeDisplayModeRaw === 'perUse'
-              ? t('example_per_use', getCurrencySymbol())
-              : t('example_per_period', getCurrencySymbol())
-          )}
-        </div>
-      </div>
-
+      <div class="settings-section-header">${escHtml(t('sec_display'))}</div>
       <div class="washi-card pad-16">
         <div class="settings-row" style="padding:0;">
           <div class="icon-badge" style="background-color: var(--accent-sage);">${ICONS.search}</div>
@@ -1273,11 +1536,27 @@
       </div>
       <div class="settings-footnote">${escHtml(t('backup_footnote'))}</div>
 
+      <div class="settings-section-header">${escHtml(t('sec_update'))}</div>
+      <div class="washi-card pad-16">
+        <button type="button" class="settings-row" id="btnCheckUpdate" style="padding:0;" ${state.updateCheck.checking ? 'disabled' : ''}>
+          <div class="icon-badge" style="background-color: var(--accent-lavender);">
+            <span class="${state.updateCheck.checking ? 'spin-icon' : ''}" style="display:inline-flex;">${ICONS.refresh}</span>
+          </div>
+          <span class="settings-label">${escHtml(state.updateCheck.checking ? t('checking_update') : t('check_update_btn'))}</span>
+          <span class="version-pill">v${escHtml(APP_VERSION)}</span>
+        </button>
+      </div>
+      ${
+        state.updateCheck.statusText
+          ? `<div class="update-status-note">${escHtml(state.updateCheck.statusText)}</div>`
+          : `<div class="settings-footnote">${escHtml(t('update_footnote'))}</div>`
+      }
+
       ${
         !isStandalone
           ? `<div class="washi-card pad-16 pwa-tip-card">
                <div style="display:flex; align-items:center; gap:10px;">
-                 <div class="icon-badge" style="background-color: var(--accent-lavender);">${ICONS.shareIos}</div>
+                 <div class="icon-badge" style="background-color: var(--accent-rose);">${ICONS.shareIos}</div>
                  <div class="settings-sub-title">${escHtml(t('pwa_tip_title'))}</div>
                </div>
                <div class="settings-desc" style="margin-top:0;">${escHtml(t('pwa_tip_desc'))}</div>
@@ -1286,7 +1565,6 @@
       }
     `;
 
-    // Bind Settings controls
     document.getElementById('selCurrency')?.addEventListener('change', (e) => {
       state.settings.currencyCode = e.target.value;
       saveSettings();
@@ -1299,27 +1577,13 @@
       renderAll();
     });
 
-    document.querySelectorAll('#segDefaultMode .segmented-option').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.settings.defaultUsageModeRaw = btn.dataset.val;
-        saveSettings();
-        renderSettings();
-      });
-    });
-
-    document.querySelectorAll('#segHomeDisplay .segmented-option').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.settings.homeDisplayModeRaw = btn.dataset.val;
-        saveSettings();
-        renderAll();
-      });
-    });
-
     document.getElementById('chkShowSearch')?.addEventListener('change', (e) => {
       state.settings.showSearchButton = e.target.checked;
       if (!e.target.checked) {
         state.home.showSearchBar = false;
         state.home.searchText = '';
+        state.subs.showSearchBar = false;
+        state.subs.searchText = '';
       }
       saveSettings();
       renderAll();
@@ -1330,14 +1594,78 @@
       el.importFileInput.value = '';
       el.importFileInput.click();
     });
+
+    document.getElementById('btnCheckUpdate')?.addEventListener('click', checkForUpdates);
   }
 
   function renderAll() {
     updateChrome();
     renderHome();
-    renderArchive();
+    renderSubs();
     renderStats();
     renderSettings();
+  }
+
+  /* ----------------------------- Check for Updates -------------------------- */
+  async function checkForUpdates() {
+    if (state.updateCheck.checking) return;
+    state.updateCheck.checking = true;
+    state.updateCheck.statusText = t('checking_update');
+    renderSettings();
+
+    try {
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const remote = await res.json();
+      const remoteVersion = String(remote.version || '').trim();
+      const remoteUpdatedAt = String(remote.updatedAt || '').trim();
+
+      const hasNewerVersion =
+        (remoteVersion && remoteVersion !== APP_VERSION) ||
+        (remoteUpdatedAt && remoteUpdatedAt !== APP_UPDATED_AT);
+
+      if (hasNewerVersion) {
+        const displayVer = remoteVersion || APP_VERSION;
+        const msg = t('update_found_toast', displayVer);
+        state.updateCheck.statusText = msg;
+        renderSettings();
+        showToast(msg, 3500);
+
+        // Unregister all Service Workers
+        if ('serviceWorker' in navigator) {
+          try {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.unregister()));
+          } catch (_) {}
+        }
+
+        // Clear all Cache Storage entries
+        if ('caches' in window) {
+          try {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          } catch (_) {}
+        }
+
+        setTimeout(() => {
+          const url = new URL(window.location.href);
+          url.searchParams.set('_refresh', String(Date.now()));
+          window.location.replace(url.toString());
+        }, 900);
+      } else {
+        const msg = t('update_latest_toast', APP_VERSION);
+        state.updateCheck.checking = false;
+        state.updateCheck.statusText = msg;
+        renderSettings();
+        showToast(msg);
+      }
+    } catch (_) {
+      const msg = t('update_failed_toast');
+      state.updateCheck.checking = false;
+      state.updateCheck.statusText = msg;
+      renderSettings();
+      showToast(msg);
+    }
   }
 
   /* ----------------------------- Popover Menu ------------------------------- */
@@ -1357,7 +1685,6 @@
     el.popoverBackdrop.classList.remove('hidden');
     el.popoverMenu.classList.remove('hidden');
 
-    // Position near anchor while keeping inside viewport
     const menuRect = el.popoverMenu.getBoundingClientRect();
     let left = rect.right - menuRect.width;
     if (left < 12) left = 12;
@@ -1386,18 +1713,13 @@
     el.popoverMenu.classList.add('hidden');
   }
 
-  /* ----------------------------- Sheets ------------------------------------- */
-  function openDetailSheet(itemId) {
+  /* ----------------------------- Item Detail & Form Sheets ------------------ */
+  function openItemDetailSheet(itemId) {
     const item = state.items.find((x) => x.id === itemId);
     if (!item) return;
-    state.sheet = { type: 'detail', itemId };
-    renderDetailSheet(item);
-    el.sheetBackdrop.classList.remove('hidden');
-    el.sheetContainer.classList.remove('hidden');
-  }
+    state.sheet = { type: 'item-detail', id: itemId };
+    const m = getItemMetrics(item);
 
-  function renderDetailSheet(item) {
-    const m = getMetrics(item);
     el.sheetContainer.innerHTML = `
       <div class="sheet-header">
         <button type="button" class="sheet-action-btn" id="btnSheetClose">${escHtml(t('close'))}</button>
@@ -1422,12 +1744,12 @@
             <span class="metric-box-val">${escHtml(formatWhole(item.price))}</span>
           </div>
           <div class="washi-card pad-14 metric-box">
-            <span class="metric-box-label">${escHtml(t('metric_cost_use'))}</span>
-            <span class="metric-box-val">${escHtml(formatDecimal(m.costPerUse))}</span>
-          </div>
-          <div class="washi-card pad-14 metric-box">
             <span class="metric-box-label">${escHtml(t('metric_daily'))}</span>
             <span class="metric-box-val">${escHtml(formatDecimal(m.dailyCost))}</span>
+          </div>
+          <div class="washi-card pad-14 metric-box">
+            <span class="metric-box-label">${escHtml(t('metric_days'))}</span>
+            <span class="metric-box-val">${m.daysOwned.toLocaleString('en-US')}</span>
           </div>
         </div>
 
@@ -1436,48 +1758,23 @@
             <span>${escHtml(t('meta_purchase_date'))}</span>
             <strong>${escHtml(formatDisplayDate(item.purchaseDate))}</strong>
           </div>
-          <div class="detail-meta-row">
-            <span>${escHtml(t('meta_days_owned'))}</span>
-            <strong>${m.daysOwned.toLocaleString('en-US')} ${escHtml(t('days_unit'))}</strong>
-          </div>
-          <div class="detail-meta-row">
-            <span>${escHtml(t('meta_usage_mode'))}</span>
-            <strong>${escHtml(item.usageModeRaw === 'manual' ? t('mode_manual') : t('mode_auto'))}</strong>
-          </div>
-          <div class="detail-meta-row">
-            <span>${escHtml(t('meta_effective_uses'))}</span>
-            <strong>${m.effectiveUsageCount.toLocaleString('en-US')} ${escHtml(t('times_unit'))}</strong>
-          </div>
           ${
-            item.targetCostPerUse
+            item.targetDailyCost
               ? `<div class="detail-meta-row">
-                   <span>${escHtml(t('meta_target_cost'))}</span>
-                   <strong>${escHtml(formatDecimal(item.targetCostPerUse))}${escHtml(t('per_use'))}</strong>
-                 </div>`
+                   <span>${escHtml(t('meta_target_daily'))}</span>
+                   <strong>${escHtml(formatDecimal(item.targetDailyCost))}${escHtml(t('per_day'))}</strong>
+                 </div>
+                 ${
+                   !m.isGoalReached
+                     ? `<div class="detail-meta-row">
+                          <span>${escHtml(t('meta_goal_remain'))}</span>
+                          <strong>${escHtml(t('goal_remain_days', m.remainingDaysToGoal))}</strong>
+                        </div>`
+                     : ''
+                 }`
               : ''
           }
         </div>
-
-        ${
-          item.usageModeRaw === 'manual'
-            ? `<div class="manual-action-row">
-                 <button type="button" class="btn-record-use" id="btnRecordUse" style="background-color: ${safeHex(item.colorHex)};">
-                   <span style="width:20px; height:20px; display:inline-flex;">${ICONS.plusCircle}</span>
-                   <span>${escHtml(t('record_use_btn', item.manualCount))}</span>
-                 </button>
-                 ${
-                   item.manualCount > 0
-                     ? `<button type="button" class="btn-undo-use" id="btnUndoUse" aria-label="減少一次">−1</button>`
-                     : ''
-                 }
-               </div>`
-            : ''
-        }
-
-        <button type="button" class="btn-secondary-full" id="btnArchiveItem">
-          <span style="width:18px; height:18px; display:inline-flex;">${ICONS.archive}</span>
-          <span>${escHtml(t('archive_item'))}</span>
-        </button>
 
         <button type="button" class="btn-danger-text" id="btnDeleteItem">
           ${escHtml(t('delete_item'))}
@@ -1485,46 +1782,17 @@
       </div>
     `;
 
+    el.sheetBackdrop.classList.remove('hidden');
+    el.sheetContainer.classList.remove('hidden');
+
     document.getElementById('btnSheetClose')?.addEventListener('click', closeSheet);
-    document.getElementById('btnSheetEdit')?.addEventListener('click', () => openFormSheet(item.id));
-
-    document.getElementById('btnRecordUse')?.addEventListener('click', () => {
-      item.manualCount += 1;
-      item.usageLogs.push(new Date().toISOString());
-      saveItems();
-      renderAll();
-      renderDetailSheet(item);
-      showToast(t('toast_recorded'));
-    });
-
-    document.getElementById('btnUndoUse')?.addEventListener('click', () => {
-      if (item.manualCount > 0) {
-        item.manualCount -= 1;
-        if (item.usageLogs.length > 0) item.usageLogs.pop();
-        saveItems();
-        renderAll();
-        renderDetailSheet(item);
-        showToast(t('toast_undone'));
-      }
-    });
-
-    document.getElementById('btnArchiveItem')?.addEventListener('click', () => {
-      item.isArchived = true;
-      item.archivedDate = new Date().toISOString();
-      saveItems();
-      closeSheet();
-      renderAll();
-      showToast(t('toast_archived'));
-    });
-
-    document.getElementById('btnDeleteItem')?.addEventListener('click', () => {
-      confirmDeleteItem(item, true);
-    });
+    document.getElementById('btnSheetEdit')?.addEventListener('click', () => openItemFormSheet(item.id));
+    document.getElementById('btnDeleteItem')?.addEventListener('click', () => confirmDeleteItem(item));
   }
 
-  function openFormSheet(itemId) {
+  function openItemFormSheet(itemId) {
     const existing = itemId ? state.items.find((x) => x.id === itemId) : null;
-    state.sheet = { type: 'form', itemId: existing ? existing.id : null };
+    state.sheet = { type: 'item-form', id: existing ? existing.id : null };
 
     const draft = existing
       ? {
@@ -1534,10 +1802,7 @@
           icon: existing.icon,
           colorHex: existing.colorHex,
           purchaseDate: toDateInputValue(existing.purchaseDate),
-          usageModeRaw: existing.usageModeRaw,
-          manualCount: existing.manualCount,
-          autoUsesPerWeek: existing.autoUsesPerWeek,
-          targetCostText: existing.targetCostPerUse ? String(existing.targetCostPerUse) : ''
+          targetDailyText: existing.targetDailyCost ? String(existing.targetDailyCost) : ''
         }
       : {
           name: '',
@@ -1546,10 +1811,7 @@
           icon: '📱',
           colorHex: '#A8BAC2',
           purchaseDate: toDateInputValue(new Date().toISOString()),
-          usageModeRaw: state.settings.defaultUsageModeRaw,
-          manualCount: 1,
-          autoUsesPerWeek: 7,
-          targetCostText: ''
+          targetDailyText: ''
         };
 
     const renderForm = () => {
@@ -1583,7 +1845,7 @@
           <div class="form-section-title">${escHtml(t('sec_cat_icon'))}</div>
           <div class="washi-card pad-16 form-group">
             <div class="chip-scroll">
-              ${QUICK_CATEGORIES.map((cat) => {
+              ${ITEM_CATEGORIES.map((cat) => {
                 const active = draft.category === cat;
                 const bg = active ? `background-color: ${hexToRgba(draft.colorHex, 0.48)}; font-weight: 600;` : '';
                 return `<button type="button" class="chip-btn" data-quick-cat="${escHtml(cat)}" style="${bg}">${escHtml(cat)}</button>`;
@@ -1594,7 +1856,7 @@
               <input id="inpCategory" class="form-input" type="text" value="${escHtml(draft.category)}" />
             </div>
             <div class="chip-scroll">
-              ${QUICK_ICONS.map((emoji) => {
+              ${ITEM_ICONS.map((emoji) => {
                 const active = draft.icon === emoji;
                 const bg = active ? `background-color: ${hexToRgba(draft.colorHex, 0.45)};` : '';
                 return `<button type="button" class="emoji-btn" data-quick-icon="${escHtml(emoji)}" style="${bg}">${escHtml(emoji)}</button>`;
@@ -1623,32 +1885,11 @@
             </div>
           </div>
 
-          <div class="form-section-title">${escHtml(t('sec_calc_goal'))}</div>
+          <div class="form-section-title">${escHtml(t('sec_goal'))}</div>
           <div class="washi-card pad-16 form-group">
-            <div class="segmented-control" id="segFormMode">
-              <button type="button" class="segmented-option ${draft.usageModeRaw === 'manual' ? 'active' : ''}" data-mode="manual">${escHtml(t('mode_manual'))}</button>
-              <button type="button" class="segmented-option ${draft.usageModeRaw === 'auto' ? 'active' : ''}" data-mode="auto">${escHtml(t('mode_auto'))}</button>
-            </div>
-
-            ${
-              draft.usageModeRaw === 'manual'
-                ? `<div class="stepper-row">
-                     <span style="font-size:14px; font-weight:500;">${escHtml(t('field_manual_count'))}</span>
-                     <div class="stepper-controls">
-                       <button type="button" class="stepper-btn" id="btnStepMinus">−</button>
-                       <span class="stepper-val" id="stepperVal">${draft.manualCount}</span>
-                       <button type="button" class="stepper-btn" id="btnStepPlus">+</button>
-                     </div>
-                   </div>`
-                : `<div class="form-field">
-                     <label id="lblAutoFreq">${escHtml(t('field_auto_freq', Math.round(draft.autoUsesPerWeek)))}</label>
-                     <input id="inpFreq" class="range-slider" type="range" min="1" max="21" step="1" value="${Math.round(draft.autoUsesPerWeek)}" style="accent-color: ${safeHex(draft.colorHex)};" />
-                   </div>`
-            }
-
             <div class="form-field">
-              <label for="inpTarget">${escHtml(t('field_target'))}</label>
-              <input id="inpTarget" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.targetCostText)}" placeholder="${escHtml(t('field_target_ph'))}" />
+              <label for="inpTarget">${escHtml(t('field_target_daily'))}</label>
+              <input id="inpTarget" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.targetDailyText)}" placeholder="${escHtml(t('field_target_ph'))}" />
             </div>
           </div>
         </div>
@@ -1663,8 +1904,8 @@
       document.getElementById('btnFormSave')?.addEventListener('click', () => {
         const price = Number(draft.priceText);
         if (!draft.name.trim() || !(price > 0)) return;
-        const targetNum = Number(draft.targetCostText);
-        const target = draft.targetCostText.trim() !== '' && targetNum > 0 ? targetNum : null;
+        const targetNum = Number(draft.targetDailyText);
+        const target = draft.targetDailyText.trim() !== '' && targetNum > 0 ? targetNum : null;
         const cleanCategory = draft.category.trim() || t('uncategorized');
         const cleanIcon = draft.icon.trim() || '📦';
 
@@ -1675,12 +1916,9 @@
           existing.icon = cleanIcon;
           existing.colorHex = safeHex(draft.colorHex);
           existing.purchaseDate = fromDateInputValue(draft.purchaseDate);
-          existing.usageModeRaw = draft.usageModeRaw;
-          existing.manualCount = draft.manualCount;
-          existing.autoUsesPerWeek = draft.autoUsesPerWeek;
-          existing.targetCostPerUse = target;
+          existing.targetDailyCost = target;
         } else {
-          const newItem = {
+          state.items.unshift({
             id: generateUUID(),
             name: draft.name.trim(),
             price,
@@ -1688,15 +1926,8 @@
             icon: cleanIcon,
             colorHex: safeHex(draft.colorHex),
             purchaseDate: fromDateInputValue(draft.purchaseDate),
-            usageModeRaw: draft.usageModeRaw,
-            manualCount: draft.manualCount,
-            autoUsesPerWeek: draft.autoUsesPerWeek,
-            targetCostPerUse: target,
-            isArchived: false,
-            archivedDate: null,
-            usageLogs: draft.usageModeRaw === 'manual' && draft.manualCount > 0 ? [new Date().toISOString()] : []
-          };
-          state.items.unshift(newItem);
+            targetDailyCost: target
+          });
         }
 
         saveItems();
@@ -1722,7 +1953,7 @@
         draft.icon = e.target.value;
       });
       document.getElementById('inpTarget')?.addEventListener('input', (e) => {
-        draft.targetCostText = e.target.value;
+        draft.targetDailyText = e.target.value;
       });
 
       el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
@@ -1745,28 +1976,324 @@
           renderForm();
         });
       });
+    };
 
-      el.sheetContainer.querySelectorAll('#segFormMode .segmented-option').forEach((btn) => {
+    renderForm();
+    el.sheetBackdrop.classList.remove('hidden');
+    el.sheetContainer.classList.remove('hidden');
+  }
+
+  /* ----------------------------- Subscription Detail & Form Sheets ---------- */
+  function openSubDetailSheet(subId) {
+    const sub = state.subscriptions.find((x) => x.id === subId);
+    if (!sub) return;
+    state.sheet = { type: 'sub-detail', id: subId };
+    const m = getSubMetrics(sub);
+    const renewalStr = !sub.isActive
+      ? t('sub_paused')
+      : m.daysUntilRenewal === 0
+        ? t('sub_due_today')
+        : `${formatDisplayDate(m.effectiveNextDate.toISOString())} · ${t('sub_due_in', m.daysUntilRenewal)}`;
+
+    el.sheetContainer.innerHTML = `
+      <div class="sheet-header">
+        <button type="button" class="sheet-action-btn" id="btnSheetClose">${escHtml(t('close'))}</button>
+        <h2 class="sheet-title">${escHtml(t('sub_detail_title'))}</h2>
+        <button type="button" class="sheet-action-btn primary" id="btnSheetEdit">${escHtml(t('edit'))}</button>
+      </div>
+      <div class="sheet-body">
+        <div class="washi-card detail-hero">
+          <div class="item-icon-box lg" style="background-color: ${hexToRgba(sub.colorHex, 0.32)};">
+            ${escHtml(sub.icon)}
+          </div>
+          <h3 class="detail-name">${escHtml(sub.name)}</h3>
+          <div class="detail-pills">
+            <span class="detail-pill">${escHtml(sub.category)}</span>
+            <span class="detail-pill ${sub.isActive ? 'reached' : ''}">${escHtml(sub.isActive ? t('sub_active') : t('sub_paused'))}</span>
+          </div>
+        </div>
+
+        <div class="metrics-3col">
+          <div class="washi-card pad-14 metric-box">
+            <span class="metric-box-label">${escHtml(t('sub_metric_cycle'))}</span>
+            <span class="metric-box-val">${escHtml(formatWhole(sub.price))}</span>
+          </div>
+          <div class="washi-card pad-14 metric-box">
+            <span class="metric-box-label">${escHtml(t('sub_metric_monthly'))}</span>
+            <span class="metric-box-val">${escHtml(formatDecimal(m.monthlyEquivalent))}</span>
+          </div>
+          <div class="washi-card pad-14 metric-box">
+            <span class="metric-box-label">${escHtml(t('sub_metric_daily'))}</span>
+            <span class="metric-box-val">${escHtml(formatDecimal(m.dailyEquivalent))}</span>
+          </div>
+        </div>
+
+        <div class="washi-card pad-16 detail-meta-list">
+          <div class="detail-meta-row">
+            <span>${escHtml(t('sub_meta_cycle'))}</span>
+            <strong>${escHtml(getCycleLabel(sub.billingCycle))}</strong>
+          </div>
+          <div class="detail-meta-row">
+            <span>${escHtml(t('sub_meta_next'))}</span>
+            <strong>${escHtml(renewalStr)}</strong>
+          </div>
+          <div class="detail-meta-row">
+            <span>${escHtml(t('sub_meta_yearly'))}</span>
+            <strong>${escHtml(formatWhole(m.yearlyEquivalent))}${escHtml(t('per_year'))}</strong>
+          </div>
+          ${
+            sub.note
+              ? `<div class="detail-meta-row">
+                   <span>${escHtml(t('sub_meta_note'))}</span>
+                   <strong style="max-width:65%; text-align:right;">${escHtml(sub.note)}</strong>
+                 </div>`
+              : ''
+          }
+        </div>
+
+        <button type="button" class="btn-secondary-full" id="btnToggleSubActive">
+          <span style="width:18px; height:18px; display:inline-flex;">${sub.isActive ? ICONS.pause : ICONS.play}</span>
+          <span>${escHtml(sub.isActive ? t('sub_pause_action') : t('sub_resume_action'))}</span>
+        </button>
+
+        <button type="button" class="btn-danger-text" id="btnDeleteSub">
+          ${escHtml(t('sub_delete_action'))}
+        </button>
+      </div>
+    `;
+
+    el.sheetBackdrop.classList.remove('hidden');
+    el.sheetContainer.classList.remove('hidden');
+
+    document.getElementById('btnSheetClose')?.addEventListener('click', closeSheet);
+    document.getElementById('btnSheetEdit')?.addEventListener('click', () => openSubFormSheet(sub.id));
+    document.getElementById('btnToggleSubActive')?.addEventListener('click', () => {
+      sub.isActive = !sub.isActive;
+      saveSubscriptions();
+      renderAll();
+      openSubDetailSheet(sub.id);
+      showToast(sub.isActive ? t('toast_sub_resumed') : t('toast_sub_paused'));
+    });
+    document.getElementById('btnDeleteSub')?.addEventListener('click', () => confirmDeleteSub(sub));
+  }
+
+  function openSubFormSheet(subId) {
+    const existing = subId ? state.subscriptions.find((x) => x.id === subId) : null;
+    state.sheet = { type: 'sub-form', id: existing ? existing.id : null };
+
+    const defaultNext = new Date();
+    defaultNext.setMonth(defaultNext.getMonth() + 1);
+
+    const draft = existing
+      ? {
+          name: existing.name,
+          priceText: String(existing.price),
+          billingCycle: existing.billingCycle,
+          category: existing.category,
+          icon: existing.icon,
+          colorHex: existing.colorHex,
+          nextBillingDate: toDateInputValue(existing.nextBillingDate),
+          isActive: existing.isActive,
+          note: existing.note || ''
+        }
+      : {
+          name: '',
+          priceText: '',
+          billingCycle: 'monthly',
+          category: '影音',
+          icon: '📺',
+          colorHex: '#A8BAC2',
+          nextBillingDate: toDateInputValue(defaultNext.toISOString()),
+          isActive: true,
+          note: ''
+        };
+
+    const renderForm = () => {
+      const selectedSwatch =
+        ALL_SWATCHES.find((sw) => sw.hex.toLowerCase() === draft.colorHex.toLowerCase()) || ALL_SWATCHES[3];
+      const canSave = draft.name.trim().length > 0 && Number(draft.priceText) > 0;
+
+      el.sheetContainer.innerHTML = `
+        <div class="sheet-header">
+          <button type="button" class="sheet-action-btn" id="btnFormCancel">${escHtml(t('cancel'))}</button>
+          <h2 class="sheet-title">${escHtml(existing ? t('sub_form_edit') : t('sub_form_add'))}</h2>
+          <button type="button" class="sheet-action-btn primary" id="btnFormSave" ${canSave ? '' : 'disabled'}>${escHtml(t('save'))}</button>
+        </div>
+        <div class="sheet-body">
+          <div class="form-section-title">${escHtml(t('sec_basic'))}</div>
+          <div class="washi-card pad-16 form-group">
+            <div class="form-field">
+              <label for="inpSubName">${escHtml(t('sub_field_name'))}</label>
+              <input id="inpSubName" class="form-input" type="text" value="${escHtml(draft.name)}" placeholder="${escHtml(t('sub_field_name_ph'))}" />
+            </div>
+            <div class="form-field">
+              <label for="inpSubPrice">${escHtml(t('sub_field_price'))} (${escHtml(state.settings.currencyCode)})</label>
+              <input id="inpSubPrice" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.priceText)}" placeholder="${escHtml(t('field_price_ph'))}" />
+            </div>
+            <div class="form-field">
+              <label>${escHtml(t('sub_field_cycle'))}</label>
+              <div class="segmented-control" id="segSubCycle">
+                ${BILLING_CYCLES.map(
+                  (cy) => `<button type="button" class="segmented-option ${draft.billingCycle === cy ? 'active' : ''}" data-cycle="${cy}">${escHtml(getCycleLabel(cy))}</button>`
+                ).join('')}
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="inpSubDate">${escHtml(t('sub_field_next_date'))}</label>
+              <input id="inpSubDate" class="form-input" type="date" value="${escHtml(draft.nextBillingDate)}" />
+            </div>
+            <div class="form-field">
+              <label for="inpSubNote">${escHtml(t('sub_field_note'))}</label>
+              <input id="inpSubNote" class="form-input" type="text" value="${escHtml(draft.note)}" placeholder="${escHtml(t('sub_field_note_ph'))}" />
+            </div>
+            <div class="settings-row" style="padding:4px 0 0;">
+              <span class="settings-label" style="font-size:14px;">${escHtml(t('sub_field_active'))}（${escHtml(draft.isActive ? t('sub_active') : t('sub_paused'))}）</span>
+              <label class="ios-switch">
+                <input type="checkbox" id="chkSubActive" ${draft.isActive ? 'checked' : ''} />
+                <span class="ios-switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section-title">${escHtml(t('sec_cat_icon'))}</div>
+          <div class="washi-card pad-16 form-group">
+            <div class="chip-scroll">
+              ${SUB_CATEGORIES.map((cat) => {
+                const active = draft.category === cat;
+                const bg = active ? `background-color: ${hexToRgba(draft.colorHex, 0.48)}; font-weight: 600;` : '';
+                return `<button type="button" class="chip-btn" data-quick-cat="${escHtml(cat)}" style="${bg}">${escHtml(cat)}</button>`;
+              }).join('')}
+            </div>
+            <div class="form-field">
+              <label for="inpSubCat">${escHtml(t('field_custom_cat'))}</label>
+              <input id="inpSubCat" class="form-input" type="text" value="${escHtml(draft.category)}" />
+            </div>
+            <div class="chip-scroll">
+              ${SUB_ICONS.map((emoji) => {
+                const active = draft.icon === emoji;
+                const bg = active ? `background-color: ${hexToRgba(draft.colorHex, 0.45)};` : '';
+                return `<button type="button" class="emoji-btn" data-quick-icon="${escHtml(emoji)}" style="${bg}">${escHtml(emoji)}</button>`;
+              }).join('')}
+            </div>
+            <div class="form-field">
+              <label for="inpSubIcon">${escHtml(t('field_custom_icon'))}</label>
+              <input id="inpSubIcon" class="form-input" type="text" maxlength="4" value="${escHtml(draft.icon)}" />
+            </div>
+          </div>
+
+          <div class="form-section-title">${escHtml(t('sec_color'))}</div>
+          <div class="washi-card pad-16">
+            <div class="swatch-header">
+              <span>${escHtml(selectedSwatch.family)}</span>
+              <span class="swatch-selected-pill">
+                <span class="swatch-dot-mini" style="background-color: ${safeHex(draft.colorHex)};"></span>
+                <span>${escHtml(selectedSwatch.name)}</span>
+              </span>
+            </div>
+            <div class="swatch-grid">
+              ${ALL_SWATCHES.map((sw) => {
+                const isSel = sw.hex.toLowerCase() === draft.colorHex.toLowerCase();
+                return `<button type="button" class="swatch-btn ${isSel ? 'selected' : ''}" data-swatch="${sw.hex}" style="background-color: ${sw.hex};" title="${escHtml(sw.name)}" aria-label="${escHtml(sw.name)}"></button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const updateSaveDisabled = () => {
+        const btn = document.getElementById('btnFormSave');
+        if (btn) btn.disabled = !(draft.name.trim().length > 0 && Number(draft.priceText) > 0);
+      };
+
+      document.getElementById('btnFormCancel')?.addEventListener('click', closeSheet);
+      document.getElementById('btnFormSave')?.addEventListener('click', () => {
+        const price = Number(draft.priceText);
+        if (!draft.name.trim() || !(price > 0)) return;
+        const cleanCategory = draft.category.trim() || t('uncategorized');
+        const cleanIcon = draft.icon.trim() || '💳';
+
+        if (existing) {
+          existing.name = draft.name.trim();
+          existing.price = price;
+          existing.billingCycle = draft.billingCycle;
+          existing.category = cleanCategory;
+          existing.icon = cleanIcon;
+          existing.colorHex = safeHex(draft.colorHex);
+          existing.nextBillingDate = fromDateInputValue(draft.nextBillingDate);
+          existing.isActive = draft.isActive;
+          existing.note = draft.note.trim();
+        } else {
+          state.subscriptions.unshift({
+            id: generateUUID(),
+            name: draft.name.trim(),
+            price,
+            billingCycle: draft.billingCycle,
+            category: cleanCategory,
+            icon: cleanIcon,
+            colorHex: safeHex(draft.colorHex),
+            nextBillingDate: fromDateInputValue(draft.nextBillingDate),
+            isActive: draft.isActive,
+            note: draft.note.trim(),
+            createdAt: new Date().toISOString()
+          });
+        }
+
+        saveSubscriptions();
+        closeSheet();
+        renderAll();
+      });
+
+      document.getElementById('inpSubName')?.addEventListener('input', (e) => {
+        draft.name = e.target.value;
+        updateSaveDisabled();
+      });
+      document.getElementById('inpSubPrice')?.addEventListener('input', (e) => {
+        draft.priceText = e.target.value;
+        updateSaveDisabled();
+      });
+      document.getElementById('inpSubDate')?.addEventListener('change', (e) => {
+        draft.nextBillingDate = e.target.value;
+      });
+      document.getElementById('inpSubNote')?.addEventListener('input', (e) => {
+        draft.note = e.target.value;
+      });
+      document.getElementById('inpSubCat')?.addEventListener('input', (e) => {
+        draft.category = e.target.value;
+      });
+      document.getElementById('inpSubIcon')?.addEventListener('input', (e) => {
+        draft.icon = e.target.value;
+      });
+      document.getElementById('chkSubActive')?.addEventListener('change', (e) => {
+        draft.isActive = e.target.checked;
+        renderForm();
+      });
+
+      el.sheetContainer.querySelectorAll('#segSubCycle .segmented-option').forEach((btn) => {
         btn.addEventListener('click', () => {
-          draft.usageModeRaw = btn.dataset.mode;
+          draft.billingCycle = btn.dataset.cycle;
           renderForm();
         });
       });
 
-      document.getElementById('btnStepMinus')?.addEventListener('click', () => {
-        draft.manualCount = Math.max(0, draft.manualCount - 1);
-        document.getElementById('stepperVal').textContent = draft.manualCount;
+      el.sheetContainer.querySelectorAll('[data-quick-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draft.category = btn.dataset.quickCat;
+          renderForm();
+        });
       });
 
-      document.getElementById('btnStepPlus')?.addEventListener('click', () => {
-        draft.manualCount = Math.min(99999, draft.manualCount + 1);
-        document.getElementById('stepperVal').textContent = draft.manualCount;
+      el.sheetContainer.querySelectorAll('[data-quick-icon]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draft.icon = btn.dataset.quickIcon;
+          renderForm();
+        });
       });
 
-      document.getElementById('inpFreq')?.addEventListener('input', (e) => {
-        draft.autoUsesPerWeek = Number(e.target.value);
-        const lbl = document.getElementById('lblAutoFreq');
-        if (lbl) lbl.textContent = t('field_auto_freq', Math.round(draft.autoUsesPerWeek));
+      el.sheetContainer.querySelectorAll('[data-swatch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draft.colorHex = btn.dataset.swatch;
+          renderForm();
+        });
       });
     };
 
@@ -1804,40 +2331,62 @@
     el.dialogBackdrop.classList.add('hidden');
   }
 
-  function confirmDeleteItem(item, shouldCloseSheet = false) {
+  function confirmDeleteItem(item) {
     showDialog({
       title: t('confirm_delete_title'),
       message: t('confirm_delete_msg', item.name),
       cancelLabel: t('cancel'),
-      confirmLabel: t('delete_forever'),
+      confirmLabel: t('delete_item'),
       danger: true,
       onConfirm: () => {
         state.items = state.items.filter((x) => x.id !== item.id);
         saveItems();
-        if (shouldCloseSheet) closeSheet();
+        closeSheet();
         renderAll();
         showToast(t('toast_deleted'));
       }
     });
   }
 
+  function confirmDeleteSub(sub) {
+    showDialog({
+      title: t('sub_confirm_delete_title'),
+      message: t('sub_confirm_delete_msg', sub.name),
+      cancelLabel: t('cancel'),
+      confirmLabel: t('sub_delete_action'),
+      danger: true,
+      onConfirm: () => {
+        state.subscriptions = state.subscriptions.filter((x) => x.id !== sub.id);
+        saveSubscriptions();
+        closeSheet();
+        renderAll();
+        showToast(t('toast_sub_deleted'));
+      }
+    });
+  }
+
   let toastTimer = null;
-  function showToast(message) {
+  function showToast(message, duration = 2400) {
     clearTimeout(toastTimer);
     el.toast.textContent = message;
     el.toast.classList.remove('hidden');
     toastTimer = setTimeout(() => {
       el.toast.classList.add('hidden');
-    }, 2200);
+    }, duration);
   }
 
   /* ----------------------------- JSON Export / Import ----------------------- */
   function exportBackup() {
-    const json = JSON.stringify(state.items, null, 2);
+    const payload = {
+      version: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      items: state.items,
+      subscriptions: state.subscriptions
+    };
+    const json = JSON.stringify(payload, null, 2);
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const filename = `物帳本備份-${toDateInputValue(new Date().toISOString())}.json`;
 
-    // Prefer native download (works cleanly in modern iOS Safari & desktop browsers)
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -1855,23 +2404,49 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || ''));
-        if (!Array.isArray(parsed)) throw new Error('Expected JSON array');
-        const existingIDs = new Set(state.items.map((x) => x.id));
-        let addedCount = 0;
-        for (const raw of parsed) {
+        let rawItems = [];
+        let rawSubs = [];
+
+        if (Array.isArray(parsed)) {
+          // Legacy items-only JSON array backup
+          rawItems = parsed;
+        } else if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.items)) rawItems = parsed.items;
+          if (Array.isArray(parsed.subscriptions)) rawSubs = parsed.subscriptions;
+        } else {
+          throw new Error('Invalid format');
+        }
+
+        const existingItemIDs = new Set(state.items.map((x) => x.id));
+        let addedItems = 0;
+        for (const raw of rawItems) {
           if (!raw || typeof raw !== 'object' || !raw.name) continue;
           const normalized = normalizeItem(raw);
-          if (!existingIDs.has(normalized.id)) {
+          if (!existingItemIDs.has(normalized.id)) {
             state.items.push(normalized);
-            existingIDs.add(normalized.id);
-            addedCount += 1;
+            existingItemIDs.add(normalized.id);
+            addedItems += 1;
           }
         }
+
+        const existingSubIDs = new Set(state.subscriptions.map((x) => x.id));
+        let addedSubs = 0;
+        for (const raw of rawSubs) {
+          if (!raw || typeof raw !== 'object' || !raw.name) continue;
+          const normalized = normalizeSub(raw);
+          if (!existingSubIDs.has(normalized.id)) {
+            state.subscriptions.push(normalized);
+            existingSubIDs.add(normalized.id);
+            addedSubs += 1;
+          }
+        }
+
         saveItems();
+        saveSubscriptions();
         renderAll();
         showDialog({
           title: t('backup_dialog_title'),
-          message: t('import_success', addedCount),
+          message: t('import_success', addedItems, addedSubs),
           confirmLabel: t('confirm_ok')
         });
       } catch (_) {
@@ -1887,7 +2462,6 @@
 
   /* ----------------------------- Global Listeners --------------------------- */
   function initListeners() {
-    // Bottom Tab Navigation
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.activeTab = btn.dataset.tab;
@@ -1897,80 +2471,121 @@
       });
     });
 
-    // Home Toolbar: Add
+    // Contextual Toolbar: Add
     el.btnAdd.addEventListener('click', () => {
       closePopover();
-      openFormSheet(null);
+      if (state.activeTab === 'subs') {
+        openSubFormSheet(null);
+      } else {
+        openItemFormSheet(null);
+      }
     });
 
-    // Home Toolbar: Category Filter
+    // Contextual Toolbar: Filter
     el.btnFilter.addEventListener('click', (e) => {
       e.stopPropagation();
-      const cats = Array.from(new Set(getActiveItems().map((i) => i.category))).sort();
-      const options = [
-        {
-          label: t('all_categories'),
-          checked: state.home.selectedCategory === '__ALL__',
-          onClick: () => {
-            state.home.selectedCategory = '__ALL__';
-            renderAll();
-          }
-        },
-        ...cats.map((c) => ({
-          label: c,
-          checked: state.home.selectedCategory === c,
-          onClick: () => {
-            state.home.selectedCategory = c;
-            renderAll();
-          }
-        }))
-      ];
-      openPopover(el.btnFilter, options);
+      if (state.activeTab === 'subs') {
+        const cats = Array.from(new Set(state.subscriptions.map((s) => s.category))).sort();
+        openPopover(el.btnFilter, [
+          {
+            label: t('all_categories'),
+            checked: state.subs.selectedCategory === '__ALL__',
+            onClick: () => {
+              state.subs.selectedCategory = '__ALL__';
+              renderAll();
+            }
+          },
+          ...cats.map((c) => ({
+            label: c,
+            checked: state.subs.selectedCategory === c,
+            onClick: () => {
+              state.subs.selectedCategory = c;
+              renderAll();
+            }
+          }))
+        ]);
+      } else {
+        const cats = Array.from(new Set(state.items.map((i) => i.category))).sort();
+        openPopover(el.btnFilter, [
+          {
+            label: t('all_categories'),
+            checked: state.home.selectedCategory === '__ALL__',
+            onClick: () => {
+              state.home.selectedCategory = '__ALL__';
+              renderAll();
+            }
+          },
+          ...cats.map((c) => ({
+            label: c,
+            checked: state.home.selectedCategory === c,
+            onClick: () => {
+              state.home.selectedCategory = c;
+              renderAll();
+            }
+          }))
+        ]);
+      }
     });
 
-    // Home Toolbar: Sort
+    // Contextual Toolbar: Sort
     el.btnSort.addEventListener('click', (e) => {
       e.stopPropagation();
-      const sortKeys = ['newest', 'priceDesc', 'costPerUseAsc', 'usageDesc'];
-      openPopover(
-        el.btnSort,
-        sortKeys.map((key) => ({
-          label: t(`sort_${key}`),
-          checked: state.home.sortOption === key,
-          onClick: () => {
-            state.home.sortOption = key;
-            renderHome();
-          }
-        }))
-      );
+      if (state.activeTab === 'subs') {
+        const subSorts = ['renewalAsc', 'monthlyDesc', 'newest'];
+        openPopover(
+          el.btnSort,
+          subSorts.map((key) => ({
+            label: t(`sub_sort_${key}`),
+            checked: state.subs.sortOption === key,
+            onClick: () => {
+              state.subs.sortOption = key;
+              renderSubs();
+            }
+          }))
+        );
+      } else {
+        const itemSorts = ['newest', 'priceDesc', 'dailyCostAsc', 'daysOwnedDesc'];
+        openPopover(
+          el.btnSort,
+          itemSorts.map((key) => ({
+            label: t(`sort_${key}`),
+            checked: state.home.sortOption === key,
+            onClick: () => {
+              state.home.sortOption = key;
+              renderHome();
+            }
+          }))
+        );
+      }
     });
 
-    // Floating Search FAB
+    // Floating Search FAB (contextual for Home / Subs)
     el.fabSearch.addEventListener('click', () => {
-      state.home.showSearchBar = !state.home.showSearchBar;
-      if (!state.home.showSearchBar) {
-        state.home.searchText = '';
-      }
-      updateChrome();
-      renderHome();
-      if (state.home.showSearchBar) {
-        document.getElementById('homeSearchInput')?.focus();
+      if (state.activeTab === 'subs') {
+        state.subs.showSearchBar = !state.subs.showSearchBar;
+        if (!state.subs.showSearchBar) state.subs.searchText = '';
+        updateChrome();
+        renderSubs();
+        if (state.subs.showSearchBar) document.getElementById('subSearchInput')?.focus();
+      } else {
+        state.home.showSearchBar = !state.home.showSearchBar;
+        if (!state.home.showSearchBar) state.home.searchText = '';
+        updateChrome();
+        renderHome();
+        if (state.home.showSearchBar) document.getElementById('homeSearchInput')?.focus();
       }
     });
 
-    // Backdrops
     el.popoverBackdrop.addEventListener('click', closePopover);
     el.sheetBackdrop.addEventListener('click', closeSheet);
     el.dialogBackdrop.addEventListener('click', (e) => {
       if (e.target === el.dialogBackdrop) closeDialog();
     });
 
-    // File Import
     el.importFileInput.addEventListener('change', (e) => {
       handleImportFile(e.target.files?.[0]);
     });
 
-    // Escape key convenience on desktop
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closePopover();
@@ -1984,7 +2599,9 @@
   function registerServiceWorker() {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker
+          .register('./sw.js', { updateViaCache: 'none' })
+          .catch(() => {});
       });
     }
   }
