@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <title>物帳本</title>
+  <meta name="description" content="極簡和紙白風格物品資產與單次使用成本帳本，支援 iPhone 加入主畫面離線使用。" />
+  <meta name="theme-color" content="#F5F1E8" />
+
+  <!-- iOS Safari PWA (加入主畫面) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="物帳本" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Icons & Manifest -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header" id="topHeader">
+      <div class="header-row">
+        <h1 class="page-title" id="pageTitle">物帳本</h1>
+        <div class="toolbar-capsule" id="homeToolbar" aria-label="首頁工具列">
+          <button class="toolbar-btn" id="btnAdd" type="button" aria-label="新增物品">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9.5" fill="currentColor" fill-opacity="0.14" stroke="none"></circle>
+              <line x1="12" y1="7.5" x2="12" y2="16.5"></line>
+              <line x1="7.5" y1="12" x2="16.5" y2="12"></line>
+            </svg>
+          </button>
+          <div class="toolbar-divider"></div>
+          <button class="toolbar-btn" id="btnFilter" type="button" aria-label="篩選分類" aria-haspopup="menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="8" y1="9.5" x2="16" y2="9.5"></line>
+              <line x1="9.5" y1="12.5" x2="14.5" y2="12.5"></line>
+              <line x1="11" y1="15.5" x2="13" y2="15.5"></line>
+            </svg>
+            <span class="toolbar-dot hidden" id="filterDot"></span>
+          </button>
+          <div class="toolbar-divider"></div>
+          <button class="toolbar-btn" id="btnSort" type="button" aria-label="排序方式" aria-haspopup="menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6v12"></path>
+              <path d="M5 9l3-3 3 3"></path>
+              <path d="M16 18V6"></path>
+              <path d="M13 15l3 3 3-3"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dropdown Popover Menu (Filter / Sort / Archive Actions) -->
+    <div id="popoverBackdrop" class="popover-backdrop hidden"></div>
+    <div id="popoverMenu" class="popover-menu hidden" role="menu"></div>
+
+    <!-- Main Scrollable Views -->
+    <main class="main-content" id="mainContent">
+      <!-- Home Tab -->
+      <section id="view-home" class="tab-view active" aria-label="首頁"></section>
+
+      <!-- Archive Tab -->
+      <section id="view-archive" class="tab-view" aria-label="封存"></section>
+
+      <!-- Stats Tab -->
+      <section id="view-stats" class="tab-view" aria-label="數據統計"></section>
+
+      <!-- Settings Tab -->
+      <section id="view-settings" class="tab-view" aria-label="設定"></section>
+    </main>
+
+    <!-- Floating Search Button (Home only, controlled by setting) -->
+    <button id="fabSearch" class="fab-search hidden" type="button" aria-label="搜尋物品">
+      <svg id="fabSearchIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+      </svg>
+    </button>
+
+    <!-- Floating Liquid-Glass Capsule Bottom Tab Bar -->
+    <nav class="tabbar-wrap" aria-label="主導覽列">
+      <div class="tabbar-capsule">
+        <button class="tab-btn active" data-tab="home" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.06l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 0 0 1.061 1.06l8.69-8.69Z"/>
+            <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"/>
+          </svg>
+          <span data-i18n="tab_home">首頁</span>
+        </button>
+
+        <button class="tab-btn" data-tab="archive" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3.375 3C2.339 3 1.5 3.84 1.5 4.875v.75c0 1.036.84 1.875 1.875 1.875h17.25c1.035 0 1.875-.84 1.875-1.875v-.75C22.5 3.839 21.66 3 20.625 3H3.375Z"/>
+            <path fill-rule="evenodd" d="M3.087 9l.54 9.176A3 3 0 0 0 6.62 21h10.757a3 3 0 0 0 2.995-2.824L20.913 9H3.087Zm6.163 3.75A.75.75 0 0 1 10 12h4a.75.75 0 0 1 0 1.5h-4a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd"/>
+          </svg>
+          <span data-i18n="tab_archive">封存</span>
+        </button>
+
+        <button class="tab-btn" data-tab="stats" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path fill-rule="evenodd" d="M2.25 13.5a8.25 8.25 0 0 1 8.25-8.25.75.75 0 0 1 .75.75v6.75H18a.75.75 0 0 1 .75.75 8.25 8.25 0 0 1-16.5 0Z" clip-rule="evenodd"/>
+            <path fill-rule="evenodd" d="M12.75 3a.75.75 0 0 1 .75-.75 8.25 8.25 0 0 1 8.25 8.25.75.75 0 0 1-.75.75h-7.5a.75.75 0 0 1-.75-.75V3Z" clip-rule="evenodd"/>
+          </svg>
+          <span data-i18n="tab_stats">數據統計</span>
+        </button>
+
+        <button class="tab-btn" data-tab="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path fill-rule="evenodd" d="M11.078 2.25c-.917 0-1.699.663-1.85 1.567L9.05 4.889c-.02.12-.115.26-.297.348a7.493 7.493 0 0 0-.986.57c-.166.115-.334.126-.45.083L6.3 5.508a1.875 1.875 0 0 0-2.282.819l-.922 1.597a1.875 1.875 0 0 0 .432 2.385l.84.692c.095.078.17.229.154.43a7.598 7.598 0 0 0 0 1.139c.015.2-.059.352-.153.43l-.841.692a1.875 1.875 0 0 0-.432 2.385l.922 1.597a1.875 1.875 0 0 0 2.282.818l1.019-.382c.115-.043.283-.031.45.082.312.214.641.405.985.57.182.088.277.228.297.35l.178 1.071c.151.904.933 1.567 1.85 1.567h1.844c.916 0 1.699-.663 1.85-1.567l.178-1.072c.02-.12.114-.26.297-.349.344-.165.673-.356.985-.57.167-.114.335-.125.45-.082l1.02.382a1.875 1.875 0 0 0 2.28-.819l.923-1.597a1.875 1.875 0 0 0-.432-2.385l-.84-.692c-.095-.078-.17-.229-.154-.43a7.614 7.614 0 0 0 0-1.139c-.016-.2.059-.352.153-.43l.84-.692c.708-.582.891-1.59.433-2.385l-.922-1.597a1.875 1.875 0 0 0-2.282-.818l-1.02.382c-.114.043-.282.031-.449-.083a7.49 7.49 0 0 0-.985-.57c-.183-.087-.277-.227-.297-.348l-.179-1.072a1.875 1.875 0 0 0-1.85-1.567h-1.843ZM12 15.75a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" clip-rule="evenodd"/>
+          </svg>
+          <span data-i18n="tab_settings">設定</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Bottom Sheet Modal (Add/Edit Item & Item Detail) -->
+    <div id="sheetBackdrop" class="sheet-backdrop hidden"></div>
+    <div id="sheetContainer" class="sheet-container hidden" role="dialog" aria-modal="true"></div>
+
+    <!-- Alert / Confirm Dialog -->
+    <div id="dialogBackdrop" class="dialog-backdrop hidden">
+      <div id="dialogBox" class="dialog-box" role="alertdialog" aria-modal="true"></div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Hidden File Input for JSON Import -->
+    <input type="file" id="importFileInput" accept=".json,application/json" class="sr-only" />
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
