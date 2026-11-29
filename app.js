@@ -11,8 +11,8 @@
   'use strict';
 
   /* ----------------------------- App Version -------------------------------- */
-  const APP_VERSION = '1.7';
-  const APP_UPDATED_AT = '2026-11-29T00:25:00+08:00';
+  const APP_VERSION = '1.8';
+  const APP_UPDATED_AT = '2026-11-29T13:35:00+08:00';
 
   // Clean forced-reload query params from address bar on load
   try {
@@ -25,57 +25,77 @@
     }
   } catch (_) {}
 
-  /* ----------------------------- Theme Swatches ----------------------------- */
-  const ALL_SWATCHES = [
-    // 粉色系
-    { id: 'C6A3A2', name: '灰粉玫瑰', family: '粉色系', hex: '#C6A3A2' },
-    { id: 'D8B9B2', name: '裸粉色', family: '粉色系', hex: '#D8B9B2' },
-    { id: 'E2C9C0', name: '奶茶粉', family: '粉色系', hex: '#E2C9C0' },
-    // 藍色系
-    { id: 'A8BAC2', name: '霧藍色', family: '藍色系', hex: '#A8BAC2' },
-    { id: 'BCC9CC', name: '灰藍色', family: '藍色系', hex: '#BCC9CC' },
-    { id: 'C9D2D0', name: '淡青灰', family: '藍色系', hex: '#C9D2D0' },
-    // 綠色系
-    { id: 'A9B6A0', name: '鼠尾草綠', family: '綠色系', hex: '#A9B6A0' },
-    { id: 'C0C9B5', name: '灰橄欖綠', family: '綠色系', hex: '#C0C9B5' },
-    { id: 'D0D5C5', name: '薄荷灰綠', family: '綠色系', hex: '#D0D5C5' },
-    // 大地色系
-    { id: 'C4AE91', name: '燕麥棕', family: '大地色系', hex: '#C4AE91' },
-    { id: 'D5C3A8', name: '奶茶米', family: '大地色系', hex: '#D5C3A8' },
-    { id: 'B8A99A', name: '灰褐色', family: '大地色系', hex: '#B8A99A' },
-    // 紫色系
-    { id: 'B9AEBF', name: '灰薰衣草', family: '紫色系', hex: '#B9AEBF' },
-    { id: 'CDC2CC', name: '藕紫色', family: '紫色系', hex: '#CDC2CC' },
-    { id: 'D8CED1', name: '淡藕粉紫', family: '紫色系', hex: '#D8CED1' },
-    // 奶油黃系
-    { id: 'E8DDBB', name: '奶油黃', family: '奶油黃系', hex: '#E8DDBB' },
-    { id: 'EDE2C8', name: '香草奶黃', family: '奶油黃系', hex: '#EDE2C8' },
-    { id: 'E5D4AA', name: '淡蜂蜜', family: '奶油黃系', hex: '#E5D4AA' },
-    { id: 'DCCFAF', name: '燕麥黃', family: '奶油黃系', hex: '#DCCFAF' },
-    { id: 'E8DFC9', name: '奶油米黃', family: '奶油黃系', hex: '#E8DFC9' },
-    { id: 'D4C69E', name: '柔霧芥末', family: '奶油黃系', hex: '#D4C69E' },
-    // 奶油杏色系
-    { id: 'E8CDB7', name: '奶油杏', family: '奶油杏色系', hex: '#E8CDB7' },
-    { id: 'DEC4AD', name: '裸杏色', family: '奶油杏色系', hex: '#DEC4AD' },
-    { id: 'E6D3BE', name: '淡杏仁', family: '奶油杏色系', hex: '#E6D3BE' },
-    { id: 'E8C8B9', name: '蜜桃奶霜', family: '奶油杏色系', hex: '#E8C8B9' },
-    { id: 'DCC1A9', name: '奶茶橘', family: '奶油杏色系', hex: '#DCC1A9' },
-    { id: 'D9B9AC', name: '柔霧珊瑚', family: '奶油杏色系', hex: '#D9B9AC' },
-    // 奶油棕色系
-    { id: 'CDBBA5', name: '奶油咖啡', family: '奶油棕色系', hex: '#CDBBA5' },
-    { id: 'D8C8B2', name: '燕麥奶茶', family: '奶油棕色系', hex: '#D8C8B2' },
-    { id: 'CDB394', name: '淺焦糖', family: '奶油棕色系', hex: '#CDB394' },
-    { id: 'C7B49D', name: '拿鐵色', family: '奶油棕色系', hex: '#C7B49D' },
-    { id: 'BFB3A3', name: '灰奶茶', family: '奶油棕色系', hex: '#BFB3A3' },
-    { id: 'B9A794', name: '淡可可', family: '奶油棕色系', hex: '#B9A794' },
-    // 奶油綠色系
-    { id: 'C7CDAF', name: '奶油抹茶', family: '奶油綠色系', hex: '#C7CDAF' },
-    { id: 'BFC2A5', name: '奶油橄欖', family: '奶油綠色系', hex: '#BFC2A5' },
-    { id: 'D5D7BC', name: '淡開心果', family: '奶油綠色系', hex: '#D5D7BC' },
-    { id: 'B9C1AD', name: '灰鼠尾草', family: '奶油綠色系', hex: '#B9C1AD' },
-    { id: 'D0D8CA', name: '薄荷奶霜', family: '奶油綠色系', hex: '#D0D8CA' },
-    { id: 'C3D0C3', name: '奶油青綠', family: '奶油綠色系', hex: '#C3D0C3' }
+  /* ----------------------------- Theme Swatches (Grouped by Color) ---------- */
+  const SWATCH_GROUPS = [
+    {
+      family: '粉杏色系',
+      swatches: [
+        { id: 'C6A3A2', name: '灰粉玫瑰', hex: '#C6A3A2' },
+        { id: 'D8B9B2', name: '裸粉色', hex: '#D8B9B2' },
+        { id: 'E2C9C0', name: '奶茶粉', hex: '#E2C9C0' },
+        { id: 'D9B9AC', name: '柔霧珊瑚', hex: '#D9B9AC' },
+        { id: 'E8C8B9', name: '蜜桃奶霜', hex: '#E8C8B9' },
+        { id: 'DCC1A9', name: '奶茶橘', hex: '#DCC1A9' },
+        { id: 'DEC4AD', name: '裸杏色', hex: '#DEC4AD' },
+        { id: 'E8CDB7', name: '奶油杏', hex: '#E8CDB7' },
+        { id: 'E6D3BE', name: '淡杏仁', hex: '#E6D3BE' }
+      ]
+    },
+    {
+      family: '奶油黃系',
+      swatches: [
+        { id: 'D4C69E', name: '柔霧芥末', hex: '#D4C69E' },
+        { id: 'E5D4AA', name: '淡蜂蜜', hex: '#E5D4AA' },
+        { id: 'DCCFAF', name: '燕麥黃', hex: '#DCCFAF' },
+        { id: 'E8DDBB', name: '奶油黃', hex: '#E8DDBB' },
+        { id: 'EDE2C8', name: '香草奶黃', hex: '#EDE2C8' },
+        { id: 'E8DFC9', name: '奶油米黃', hex: '#E8DFC9' }
+      ]
+    },
+    {
+      family: '大地棕系',
+      swatches: [
+        { id: 'B9A794', name: '淡可可', hex: '#B9A794' },
+        { id: 'B8A99A', name: '灰褐色', hex: '#B8A99A' },
+        { id: 'BFB3A3', name: '灰奶茶', hex: '#BFB3A3' },
+        { id: 'C4AE91', name: '燕麥棕', hex: '#C4AE91' },
+        { id: 'C7B49D', name: '拿鐵色', hex: '#C7B49D' },
+        { id: 'CDB394', name: '淺焦糖', hex: '#CDB394' },
+        { id: 'CDBBA5', name: '奶油咖啡', hex: '#CDBBA5' },
+        { id: 'D5C3A8', name: '奶茶米', hex: '#D5C3A8' },
+        { id: 'D8C8B2', name: '燕麥奶茶', hex: '#D8C8B2' }
+      ]
+    },
+    {
+      family: '鼠尾草綠系',
+      swatches: [
+        { id: 'A9B6A0', name: '鼠尾草綠', hex: '#A9B6A0' },
+        { id: 'B9C1AD', name: '灰鼠尾草', hex: '#B9C1AD' },
+        { id: 'BFC2A5', name: '奶油橄欖', hex: '#BFC2A5' },
+        { id: 'C0C9B5', name: '灰橄欖綠', hex: '#C0C9B5' },
+        { id: 'C7CDAF', name: '奶油抹茶', hex: '#C7CDAF' },
+        { id: 'C3D0C3', name: '奶油青綠', hex: '#C3D0C3' },
+        { id: 'D0D5C5', name: '薄荷灰綠', hex: '#D0D5C5' },
+        { id: 'D0D8CA', name: '薄荷奶霜', hex: '#D0D8CA' },
+        { id: 'D5D7BC', name: '淡開心果', hex: '#D5D7BC' }
+      ]
+    },
+    {
+      family: '藍紫色系',
+      swatches: [
+        { id: 'A8BAC2', name: '霧藍色', hex: '#A8BAC2' },
+        { id: 'BCC9CC', name: '灰藍色', hex: '#BCC9CC' },
+        { id: 'C9D2D0', name: '淡青灰', hex: '#C9D2D0' },
+        { id: 'B9AEBF', name: '灰薰衣草', hex: '#B9AEBF' },
+        { id: 'CDC2CC', name: '藕紫色', hex: '#CDC2CC' },
+        { id: 'D8CED1', name: '淡藕粉紫', hex: '#D8CED1' }
+      ]
+    }
   ];
+
+  const ALL_SWATCHES = SWATCH_GROUPS.flatMap((g) =>
+    g.swatches.map((sw) => ({ ...sw, family: g.family }))
+  );
 
   const DEFAULT_ITEM_CATEGORIES = ['3C', '家電', '服飾', '包袋', '文具', '運動', '生活'];
   const ITEM_ICONS = ['📱', '✏️', '💻', '🎧', '📷', '⌚️', '🎒', '👟', '☕️', '📚', '🛋️', '🚲'];
@@ -183,7 +203,7 @@
       sub_field_name_ph: '例：iCloud+ 200GB',
       sub_field_price: '每期費用',
       sub_field_cycle: '扣款週期',
-      sub_field_next_date: '下次扣款日',
+      sub_field_purchase_date: '購買日期',
       sub_field_note: '備註（選填）',
       sub_field_note_ph: '例：信用卡自動扣款、家庭方案',
       sub_field_active: '目前訂閱狀態',
@@ -191,6 +211,7 @@
       sub_metric_monthly: '換算每月',
       sub_metric_daily: '換算每日',
       sub_meta_cycle: '扣款週期',
+      sub_meta_purchase_date: '購買日期',
       sub_meta_next: '下次扣款日',
       sub_meta_yearly: '換算每年',
       sub_meta_note: '備註',
@@ -361,7 +382,7 @@
       sub_field_name_ph: '例：iCloud+ 200GB',
       sub_field_price: '每期费用',
       sub_field_cycle: '扣款周期',
-      sub_field_next_date: '下次扣款日',
+      sub_field_purchase_date: '购买日期',
       sub_field_note: '备注（选填）',
       sub_field_note_ph: '例：信用卡自动扣款、家庭方案',
       sub_field_active: '当前订阅状态',
@@ -369,6 +390,7 @@
       sub_metric_monthly: '折合每月',
       sub_metric_daily: '折合每日',
       sub_meta_cycle: '扣款周期',
+      sub_meta_purchase_date: '购买日期',
       sub_meta_next: '下次扣款日',
       sub_meta_yearly: '折合每年',
       sub_meta_note: '备注',
@@ -536,7 +558,7 @@
       sub_field_name_ph: 'e.g. iCloud+ 200GB',
       sub_field_price: 'Cycle Amount',
       sub_field_cycle: 'Billing Cycle',
-      sub_field_next_date: 'Next Billing Date',
+      sub_field_purchase_date: 'Purchase Date',
       sub_field_note: 'Note (optional)',
       sub_field_note_ph: 'e.g. Auto-pay card, family plan',
       sub_field_active: 'Subscription Status',
@@ -544,6 +566,7 @@
       sub_metric_monthly: 'Monthly Eq.',
       sub_metric_daily: 'Daily Eq.',
       sub_meta_cycle: 'Billing Cycle',
+      sub_meta_purchase_date: 'Purchase Date',
       sub_meta_next: 'Next Billing',
       sub_meta_yearly: 'Yearly Eq.',
       sub_meta_note: 'Note',
@@ -775,6 +798,29 @@
       return `<span class="ai-icon-svg">${ai.data}</span>`;
     }
     return escHtml((record && record.icon) || '📦');
+  }
+
+  function renderSwatchGroupsHtml(selectedHex) {
+    const sel = safeHex(selectedHex).toLowerCase();
+    return `
+      <div class="swatch-groups">
+        ${SWATCH_GROUPS.map(
+          (group) => `
+            <div class="swatch-group">
+              <div class="swatch-group-label">${escHtml(group.family)}</div>
+              <div class="swatch-grid">
+                ${group.swatches
+                  .map((sw) => {
+                    const isSel = sw.hex.toLowerCase() === sel;
+                    return `<button type="button" class="swatch-btn ${isSel ? 'selected' : ''}" data-swatch="${sw.hex}" style="background-color: ${sw.hex};" title="${escHtml(sw.name)}" aria-label="${escHtml(sw.name)}"></button>`;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          `
+        ).join('')}
+      </div>
+    `;
   }
 
   /* ----------------------------- Gemini AI Icon Engine ---------------------- */
@@ -1165,11 +1211,17 @@ Strict style rules:
     const dailyEquivalent = yearlyEquivalent / 365;
 
     const today = startOfLocalDay(new Date());
-    let nextDate = startOfLocalDay(sub.nextBillingDate || new Date());
-    let guard = 0;
-    while (nextDate < today && guard < 120) {
-      nextDate = addCycleToDate(nextDate, sub.billingCycle);
-      guard += 1;
+    const baseDate = startOfLocalDay(sub.purchaseDate || sub.nextBillingDate || new Date());
+    let nextDate = baseDate;
+    if (baseDate.getTime() === today.getTime()) {
+      // Bought today -> next renewal is 1 billing cycle from today
+      nextDate = addCycleToDate(baseDate, sub.billingCycle);
+    } else {
+      let guard = 0;
+      while (nextDate < today && guard < 120) {
+        nextDate = addCycleToDate(nextDate, sub.billingCycle);
+        guard += 1;
+      }
     }
     const daysUntilRenewal = Math.max(0, diffCalendarDays(today, nextDate));
 
@@ -1217,6 +1269,7 @@ Strict style rules:
 
   function normalizeSub(raw) {
     const cycle = BILLING_CYCLES.includes(raw.billingCycle) ? raw.billingCycle : 'monthly';
+    const rawDate = raw.purchaseDate || raw.nextBillingDate;
     return {
       id: typeof raw.id === 'string' && raw.id ? raw.id : generateUUID(),
       name: String(raw.name || '').trim() || 'Untitled',
@@ -1226,7 +1279,7 @@ Strict style rules:
       icon: String(raw.icon || '📺').trim() || '📺',
       aiIcon: sanitizeAiIcon(raw.aiIcon),
       colorHex: safeHex(raw.colorHex),
-      nextBillingDate: raw.nextBillingDate ? new Date(raw.nextBillingDate).toISOString() : new Date().toISOString(),
+      purchaseDate: rawDate ? new Date(rawDate).toISOString() : new Date().toISOString(),
       isActive: raw.isActive !== undefined ? Boolean(raw.isActive) : true,
       note: String(raw.note || '').trim(),
       createdAt: raw.createdAt ? new Date(raw.createdAt).toISOString() : new Date().toISOString()
@@ -1392,7 +1445,7 @@ Strict style rules:
   }
 
   function loadSampleSubs() {
-    const daysAhead = (n) => new Date(Date.now() + n * 86400000).toISOString();
+    const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
     const samples = [
       {
         id: generateUUID(),
@@ -1403,7 +1456,7 @@ Strict style rules:
         icon: '☁️',
         aiIcon: null,
         colorHex: '#A8BAC2',
-        nextBillingDate: daysAhead(5),
+        purchaseDate: daysAgo(25),
         isActive: true,
         note: 'Apple Pay 自動扣款',
         createdAt: new Date().toISOString()
@@ -1417,7 +1470,7 @@ Strict style rules:
         icon: '🎵',
         aiIcon: null,
         colorHex: '#A9B6A0',
-        nextBillingDate: daysAhead(12),
+        purchaseDate: daysAgo(18),
         isActive: true,
         note: '個人方案',
         createdAt: new Date().toISOString()
@@ -1431,7 +1484,7 @@ Strict style rules:
         icon: '📺',
         aiIcon: null,
         colorHex: '#C6A3A2',
-        nextBillingDate: daysAhead(48),
+        purchaseDate: daysAgo(317),
         isActive: true,
         note: '年繳方案較划算',
         createdAt: new Date().toISOString()
@@ -2780,12 +2833,7 @@ Strict style rules:
               <span id="swatchNameLabel">${escHtml(selectedSwatch.name)}</span>
             </span>
           </div>
-          <div class="swatch-grid">
-            ${ALL_SWATCHES.map((sw) => {
-              const isSel = sw.hex.toLowerCase() === draft.colorHex.toLowerCase();
-              return `<button type="button" class="swatch-btn ${isSel ? 'selected' : ''}" data-swatch="${sw.hex}" style="background-color: ${sw.hex};" title="${escHtml(sw.name)}" aria-label="${escHtml(sw.name)}"></button>`;
-            }).join('')}
-          </div>
+          ${renderSwatchGroupsHtml(draft.colorHex)}
         </div>
 
         <div class="form-section-title">${escHtml(t('sec_goal'))}</div>
@@ -2975,6 +3023,10 @@ Strict style rules:
             <strong>${escHtml(getCycleLabel(sub.billingCycle))}</strong>
           </div>
           <div class="detail-meta-row">
+            <span>${escHtml(t('sub_meta_purchase_date'))}</span>
+            <strong>${escHtml(formatDisplayDate(sub.purchaseDate))}</strong>
+          </div>
+          <div class="detail-meta-row">
             <span>${escHtml(t('sub_meta_next'))}</span>
             <strong>${escHtml(renewalStr)}</strong>
           </div>
@@ -3022,8 +3074,6 @@ Strict style rules:
     const existing = subId ? state.subscriptions.find((x) => x.id === subId) : null;
     state.sheet = { type: 'sub-form', id: existing ? existing.id : null };
 
-    const defaultNext = new Date();
-    defaultNext.setMonth(defaultNext.getMonth() + 1);
     const defaultCat = state.subCategories[0] || '影音';
 
     const draft = existing
@@ -3035,7 +3085,7 @@ Strict style rules:
           icon: existing.icon,
           aiIcon: existing.aiIcon ? { ...existing.aiIcon } : null,
           colorHex: existing.colorHex,
-          nextBillingDate: toDateInputValue(existing.nextBillingDate),
+          purchaseDate: toDateInputValue(existing.purchaseDate),
           isActive: existing.isActive,
           note: existing.note || ''
         }
@@ -3047,7 +3097,7 @@ Strict style rules:
           icon: '📺',
           aiIcon: null,
           colorHex: '#A8BAC2',
-          nextBillingDate: toDateInputValue(defaultNext.toISOString()),
+          purchaseDate: toDateInputValue(new Date().toISOString()),
           isActive: true,
           note: ''
         };
@@ -3082,8 +3132,8 @@ Strict style rules:
             </div>
           </div>
           <div class="form-field">
-            <label for="inpSubDate">${escHtml(t('sub_field_next_date'))}</label>
-            <input id="inpSubDate" class="form-input" type="date" value="${escHtml(draft.nextBillingDate)}" />
+            <label for="inpSubDate">${escHtml(t('sub_field_purchase_date'))}</label>
+            <input id="inpSubDate" class="form-input" type="date" value="${escHtml(draft.purchaseDate)}" />
           </div>
           <div class="form-field">
             <label for="inpSubNote">${escHtml(t('sub_field_note'))}</label>
@@ -3141,12 +3191,7 @@ Strict style rules:
               <span id="swatchNameLabel">${escHtml(selectedSwatch.name)}</span>
             </span>
           </div>
-          <div class="swatch-grid">
-            ${ALL_SWATCHES.map((sw) => {
-              const isSel = sw.hex.toLowerCase() === draft.colorHex.toLowerCase();
-              return `<button type="button" class="swatch-btn ${isSel ? 'selected' : ''}" data-swatch="${sw.hex}" style="background-color: ${sw.hex};" title="${escHtml(sw.name)}" aria-label="${escHtml(sw.name)}"></button>`;
-            }).join('')}
-          </div>
+          ${renderSwatchGroupsHtml(draft.colorHex)}
         </div>
       </div>
     `;
@@ -3209,7 +3254,7 @@ Strict style rules:
         existing.icon = cleanIcon;
         existing.aiIcon = draft.aiIcon ? { ...draft.aiIcon } : null;
         existing.colorHex = safeHex(draft.colorHex);
-        existing.nextBillingDate = fromDateInputValue(draft.nextBillingDate);
+        existing.purchaseDate = fromDateInputValue(draft.purchaseDate);
         existing.isActive = draft.isActive;
         existing.note = draft.note.trim();
       } else {
@@ -3222,7 +3267,7 @@ Strict style rules:
           icon: cleanIcon,
           aiIcon: draft.aiIcon ? { ...draft.aiIcon } : null,
           colorHex: safeHex(draft.colorHex),
-          nextBillingDate: fromDateInputValue(draft.nextBillingDate),
+          purchaseDate: fromDateInputValue(draft.purchaseDate),
           isActive: draft.isActive,
           note: draft.note.trim(),
           createdAt: new Date().toISOString()
@@ -3243,7 +3288,7 @@ Strict style rules:
       updateSaveDisabled();
     });
     document.getElementById('inpSubDate')?.addEventListener('change', (e) => {
-      draft.nextBillingDate = e.target.value;
+      draft.purchaseDate = e.target.value;
     });
     document.getElementById('inpSubNote')?.addEventListener('input', (e) => {
       draft.note = e.target.value;

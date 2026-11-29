@@ -1607,11 +1607,28 @@ input[type="date"].form-input::-webkit-date-and-time-value {
   border-radius: 50%;
 }
 
+.swatch-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.swatch-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.swatch-group-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 .swatch-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
-  justify-items: center;
 }
 
 .swatch-btn {
