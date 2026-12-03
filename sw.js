@@ -1,9 +1,10 @@
-const CACHE_NAME = 'item-ledger-pwa-v1.8';
+const CACHE_NAME = 'item-ledger-pwa-v1.9';
+const FONT_CACHE_NAME = 'item-ledger-fonts-v1';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.8',
-  './app.js?v=1.8',
+  './styles.css?v=1.9',
+  './app.js?v=1.9',
   './manifest.json',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
@@ -31,7 +32,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME && key !== FONT_CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     )
@@ -47,6 +48,24 @@ self.addEventListener('fetch', (event) => {
   // Never cache version.json — always hit the network directly
   if (url.pathname.endsWith('/version.json') || url.pathname === '/version.json') {
     event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
+
+  // Immutable font files: Cache-First in persistent font cache
+  if (url.pathname.includes('/fonts/') && url.pathname.endsWith('.woff2')) {
+    event.respondWith(
+      caches.open(FONT_CACHE_NAME).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((res) => {
+            if (res && res.status === 200 && res.type === 'basic') {
+              cache.put(event.request, res.clone());
+            }
+            return res;
+          });
+        })
+      )
+    );
     return;
   }
 

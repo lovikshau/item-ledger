@@ -11,8 +11,9 @@
   'use strict';
 
   /* ----------------------------- App Version -------------------------------- */
-  const APP_VERSION = '1.8';
-  const APP_UPDATED_AT = '2026-11-29T13:35:00+08:00';
+  const APP_VERSION = '1.9';
+  const APP_UPDATED_AT = '2026-12-03T19:50:00+08:00';
+  const FONT_CACHE_NAME = 'item-ledger-fonts-v1';
 
   // Clean forced-reload query params from address bar on load
   try {
@@ -102,7 +103,17 @@
 
   const DEFAULT_SUB_CATEGORIES = ['影音', '雲端', '音樂', 'AI', '軟體', '會員', '生活'];
   const SUB_ICONS = ['📺', '☁️', '🎵', '🤖', '📱', '📰', '🎮', '💳', '✨', '🛡️', '📦', '🏋️'];
-  const BILLING_CYCLES = ['weekly', 'monthly', 'quarterly', 'yearly'];
+  const BILLING_CYCLES = ['weekly', 'monthly', 'quarterly', 'semiannually', 'yearly'];
+
+  const FONT_OPTIONS = [
+    { id: 'system', name: '系統預設', desc: 'iOS 原生蘋方／SF Pro', cssFamily: 'var(--font-system)' },
+    { id: 'iansui', name: '芫荽體', desc: '溫潤手寫硬筆楷書 (Iansui)', cssFamily: "'Iansui', var(--font-system)" },
+    { id: 'lxgw', name: '霞鶩文楷等寬', desc: '溫雅書卷等寬體 (LXGW WenKai)', cssFamily: "'LXGWWenKaiMonoTC', var(--font-system)" },
+    { id: 'maoken', name: '貓啃什錦黑', desc: '圓潤俏皮手帳黑體 (Maoken)', cssFamily: "'MaokenAssortedSansTC', var(--font-system)" },
+    { id: 'yozai', name: '悠哉體', desc: '自然隨性手寫筆記 (Yozai)', cssFamily: "'Yozai', var(--font-system)" },
+    { id: 'chenyuluoyan', name: '辰宇落雁體', desc: '優雅纖細鋼筆字 (ChenYuluoyan)', cssFamily: "'ChenYuluoyan', var(--font-system)" },
+    { id: 'maple', name: 'Maple Mono', desc: '俐落等寬數字與英文 (Maple Mono)', cssFamily: "'MapleMono', var(--font-system)" }
+  ];
 
   const SUPPORTED_CURRENCIES = ['TWD', 'USD', 'JPY', 'HKD', 'CNY', 'EUR'];
   const SUPPORTED_LANGUAGES = ['繁體中文', '簡體中文', 'English'];
@@ -117,13 +128,19 @@
       tab_settings: '設定',
       all_categories: '全部分類',
       sort_newest: '最新加入',
-      sort_priceDesc: '金額由高到低',
-      sort_dailyCostAsc: '每日成本最低',
-      sort_daysOwnedDesc: '持有天數最多',
+      sort_priceDesc: '總金額由高到低',
+      sort_priceAsc: '總金額由低到高',
+      sort_dailyCostDesc: '每日成本由高到低',
+      sort_dailyCostAsc: '每日成本由低到高',
+      sort_daysOwnedDesc: '持有天數由高到低',
+      sort_daysOwnedAsc: '持有天數由低到高',
       sub_sort_renewalAsc: '下次扣款最近',
       sub_sort_monthlyDesc: '每月費用由高到低',
+      sub_sort_monthlyAsc: '每月費用由低到高',
+      sub_sort_priceDesc: '每期金額由高到低',
+      sub_sort_priceAsc: '每期金額由低到高',
       sub_sort_newest: '最新加入',
-      search_placeholder: '搜尋物品或分類',
+      search_placeholder: '搜尋物品、分類或備註',
       sub_search_placeholder: '搜尋訂閱名稱、分類或備註',
       total_assets: '總資產',
       daily_cost_est: '預計每日成本',
@@ -132,6 +149,7 @@
       per_year: '/年',
       per_week: '/週',
       per_quarter: '/季',
+      per_semiannually: '/半年',
       days_owned: '持有天數',
       goal_reached_badge: '已達標',
       item_in_use: '使用中',
@@ -195,6 +213,7 @@
       cycle_weekly: '每週',
       cycle_monthly: '每月',
       cycle_quarterly: '每季',
+      cycle_semiannually: '半年',
       cycle_yearly: '每年',
       sub_detail_title: '訂閱詳情',
       sub_form_add: '新增訂閱',
@@ -204,6 +223,8 @@
       sub_field_price: '每期費用',
       sub_field_cycle: '扣款週期',
       sub_field_purchase_date: '購買日期',
+      sub_field_end_date: '結束使用日期',
+      sub_ended_on: (d) => `結束於 ${d}`,
       sub_field_note: '備註（選填）',
       sub_field_note_ph: '例：信用卡自動扣款、家庭方案',
       sub_field_active: '目前訂閱狀態',
@@ -212,6 +233,7 @@
       sub_metric_daily: '換算每日',
       sub_meta_cycle: '扣款週期',
       sub_meta_purchase_date: '購買日期',
+      sub_meta_end_date: '結束使用日期',
       sub_meta_next: '下次扣款日',
       sub_meta_yearly: '換算每年',
       sub_meta_note: '備註',
@@ -226,7 +248,7 @@
       toast_sub_sample_loaded: '已載入 3 筆範例訂閱',
       // Stats (Items only)
       total_items_count: '持有物品數',
-      achieved_goals: '已達成目標',
+      avg_days_owned: '平均持有天數',
       lowest_daily_title: '每日成本最低',
       no_stats_yet: '尚無統計資料',
       category_breakdown: '資產分類統計',
@@ -236,6 +258,15 @@
       default_currency: '預設貨幣',
       app_language: '應用語言',
       lang_footnote: '切換語言後將立即套用至目前介面。',
+      sec_appearance: '外觀與字體',
+      appearance_label: '外觀主題',
+      appearance_light: '淺色',
+      appearance_dark: '深色',
+      appearance_system: '跟隨系統',
+      font_label: '字體選擇',
+      font_sheet_title: '選擇字體',
+      font_preview_sample: '物帳本 $1,280 · $16.50/天',
+      font_changed_toast: (name) => `已切換字體為「${name}」`,
       sec_display: '介面與分類',
       show_search_btn: '顯示搜尋按鈕',
       sec_backup: '資料備份',
@@ -248,7 +279,7 @@
       update_found_toast: (v) => `發現新版 v${v}，正在更新...`,
       update_latest_toast: (v) => `目前已是最新版本（v${v}）`,
       update_failed_toast: '無法連線檢查更新，請確認網路狀態。',
-      update_footnote: '透過獨立版本檔直接向伺服器確認最新版，發現新版時會自動清除快取並重新載入。',
+      update_footnote: '更新只會重新載入程式快取，手機內已儲存的物品、訂閱、分類與設定資料皆會完整保留不受影響。',
       pwa_tip_title: '安裝到 iPhone 主畫面',
       pwa_tip_desc: '在 Safari 點擊下方「分享」按鈕，選擇「加入主畫面」，即可像原生 App 一樣全螢幕離線使用。',
       // Item Form & Detail
@@ -264,12 +295,12 @@
       field_price: '購入金額',
       field_price_ph: '輸入金額',
       field_date: '購入日期',
+      field_item_note: '備註（選填）',
+      field_item_note_ph: '例：官網購入、兩年保固、贈品',
+      meta_item_note: '備註',
       sec_cat_icon: '分類與圖示',
       field_custom_icon: '自訂圖示（Emoji）',
       sec_color: '低飽和標籤配色',
-      sec_goal: '目標設定',
-      field_target_daily: '目標每日成本（選填，達標計入統計）',
-      field_target_ph: '例：10.00',
       detail_title: '物品詳情',
       metric_price: '購入金額',
       metric_daily: '每日成本',
@@ -299,13 +330,19 @@
       tab_settings: '设置',
       all_categories: '全部分类',
       sort_newest: '最新加入',
-      sort_priceDesc: '金额由高到低',
-      sort_dailyCostAsc: '每日成本最低',
-      sort_daysOwnedDesc: '持有天数最多',
+      sort_priceDesc: '总金额由高到低',
+      sort_priceAsc: '总金额由低到高',
+      sort_dailyCostDesc: '每日成本由高到低',
+      sort_dailyCostAsc: '每日成本由低到高',
+      sort_daysOwnedDesc: '持有天数由高到低',
+      sort_daysOwnedAsc: '持有天数由低到高',
       sub_sort_renewalAsc: '下次扣款最近',
       sub_sort_monthlyDesc: '每月费用由高到低',
+      sub_sort_monthlyAsc: '每月费用由低到高',
+      sub_sort_priceDesc: '每期金额由高到低',
+      sub_sort_priceAsc: '每期金额由低到高',
       sub_sort_newest: '最新加入',
-      search_placeholder: '搜索物品或分类',
+      search_placeholder: '搜索物品、分类或备注',
       sub_search_placeholder: '搜索订阅名称、分类或备注',
       total_assets: '总资产',
       daily_cost_est: '预计每日成本',
@@ -314,6 +351,7 @@
       per_year: '/年',
       per_week: '/周',
       per_quarter: '/季',
+      per_semiannually: '/半年',
       days_owned: '持有天数',
       goal_reached_badge: '已达标',
       item_in_use: '使用中',
@@ -374,6 +412,7 @@
       cycle_weekly: '每周',
       cycle_monthly: '每月',
       cycle_quarterly: '每季',
+      cycle_semiannually: '半年',
       cycle_yearly: '每年',
       sub_detail_title: '订阅详情',
       sub_form_add: '新增订阅',
@@ -383,6 +422,8 @@
       sub_field_price: '每期费用',
       sub_field_cycle: '扣款周期',
       sub_field_purchase_date: '购买日期',
+      sub_field_end_date: '结束使用日期',
+      sub_ended_on: (d) => `结束于 ${d}`,
       sub_field_note: '备注（选填）',
       sub_field_note_ph: '例：信用卡自动扣款、家庭方案',
       sub_field_active: '当前订阅状态',
@@ -391,6 +432,7 @@
       sub_metric_daily: '折合每日',
       sub_meta_cycle: '扣款周期',
       sub_meta_purchase_date: '购买日期',
+      sub_meta_end_date: '结束使用日期',
       sub_meta_next: '下次扣款日',
       sub_meta_yearly: '折合每年',
       sub_meta_note: '备注',
@@ -404,7 +446,7 @@
       toast_sub_deleted: '已删除订阅',
       toast_sub_sample_loaded: '已载入 3 条示例订阅',
       total_items_count: '持有物品数',
-      achieved_goals: '已达成目标',
+      avg_days_owned: '平均持有天数',
       lowest_daily_title: '每日成本最低',
       no_stats_yet: '暂无统计数据',
       category_breakdown: '资产分类统计',
@@ -413,6 +455,15 @@
       default_currency: '默认货币',
       app_language: '应用语言',
       lang_footnote: '切换语言后将立即生效。',
+      sec_appearance: '外观与字体',
+      appearance_label: '外观主题',
+      appearance_light: '浅色',
+      appearance_dark: '深色',
+      appearance_system: '跟随系统',
+      font_label: '字体选择',
+      font_sheet_title: '选择字体',
+      font_preview_sample: '物账本 $1,280 · $16.50/天',
+      font_changed_toast: (name) => `已切换字体为“${name}”`,
       sec_display: '界面与分类',
       show_search_btn: '显示搜索按钮',
       sec_backup: '数据备份',
@@ -425,7 +476,7 @@
       update_found_toast: (v) => `发现新版 v${v}，正在更新...`,
       update_latest_toast: (v) => `目前已是最新版本（v${v}）`,
       update_failed_toast: '无法连接服务器检查更新，请确认网络状态。',
-      update_footnote: '通过独立版本文件直接向服务器查询最新版，发现新版时将自动清理缓存并强制重载。',
+      update_footnote: '更新只会重新载入程序缓存，手机内已保存的物品、订阅、分类与设置数据都会完整保留不受影响。',
       pwa_tip_title: '添加到 iPhone 主屏幕',
       pwa_tip_desc: '在 Safari 点击底部“分享”按钮，选择“添加到主屏幕”，即可全屏离线使用。',
       form_add_title: '新增物品',
@@ -440,12 +491,12 @@
       field_price: '购入金额',
       field_price_ph: '输入金额',
       field_date: '购入日期',
+      field_item_note: '备注（选填）',
+      field_item_note_ph: '例：官网购入、两年保修、赠品',
+      meta_item_note: '备注',
       sec_cat_icon: '分类与图标',
       field_custom_icon: '自定义图标（Emoji）',
       sec_color: '低饱和标签配色',
-      sec_goal: '目标设置',
-      field_target_daily: '目标每日成本（选填，达标计入统计）',
-      field_target_ph: '例：10.00',
       detail_title: '物品详情',
       metric_price: '购入金额',
       metric_daily: '每日成本',
@@ -475,13 +526,19 @@
       tab_settings: 'Settings',
       all_categories: 'All Categories',
       sort_newest: 'Newest First',
-      sort_priceDesc: 'Price: High to Low',
-      sort_dailyCostAsc: 'Lowest Daily Cost',
-      sort_daysOwnedDesc: 'Most Days Owned',
+      sort_priceDesc: 'Total Price: High to Low',
+      sort_priceAsc: 'Total Price: Low to High',
+      sort_dailyCostDesc: 'Daily Cost: High to Low',
+      sort_dailyCostAsc: 'Daily Cost: Low to High',
+      sort_daysOwnedDesc: 'Days Owned: High to Low',
+      sort_daysOwnedAsc: 'Days Owned: Low to High',
       sub_sort_renewalAsc: 'Next Renewal',
       sub_sort_monthlyDesc: 'Monthly Cost: High to Low',
+      sub_sort_monthlyAsc: 'Monthly Cost: Low to High',
+      sub_sort_priceDesc: 'Cycle Price: High to Low',
+      sub_sort_priceAsc: 'Cycle Price: Low to High',
       sub_sort_newest: 'Newest First',
-      search_placeholder: 'Search items or categories',
+      search_placeholder: 'Search items, categories, or notes',
       sub_search_placeholder: 'Search subscriptions, categories, or notes',
       total_assets: 'Total Assets',
       daily_cost_est: 'Est. Daily Cost',
@@ -490,6 +547,7 @@
       per_year: '/yr',
       per_week: '/wk',
       per_quarter: '/qtr',
+      per_semiannually: '/6mo',
       days_owned: 'Days Owned',
       goal_reached_badge: 'Goal Met',
       item_in_use: 'In Use',
@@ -550,6 +608,7 @@
       cycle_weekly: 'Weekly',
       cycle_monthly: 'Monthly',
       cycle_quarterly: 'Quarterly',
+      cycle_semiannually: '6 Mos',
       cycle_yearly: 'Yearly',
       sub_detail_title: 'Subscription',
       sub_form_add: 'New Subscription',
@@ -559,6 +618,8 @@
       sub_field_price: 'Cycle Amount',
       sub_field_cycle: 'Billing Cycle',
       sub_field_purchase_date: 'Purchase Date',
+      sub_field_end_date: 'End Date',
+      sub_ended_on: (d) => `Ended ${d}`,
       sub_field_note: 'Note (optional)',
       sub_field_note_ph: 'e.g. Auto-pay card, family plan',
       sub_field_active: 'Subscription Status',
@@ -567,6 +628,7 @@
       sub_metric_daily: 'Daily Eq.',
       sub_meta_cycle: 'Billing Cycle',
       sub_meta_purchase_date: 'Purchase Date',
+      sub_meta_end_date: 'End Date',
       sub_meta_next: 'Next Billing',
       sub_meta_yearly: 'Yearly Eq.',
       sub_meta_note: 'Note',
@@ -580,7 +642,7 @@
       toast_sub_deleted: 'Subscription deleted',
       toast_sub_sample_loaded: 'Loaded 3 sample subscriptions',
       total_items_count: 'Total Items',
-      achieved_goals: 'Goals Reached',
+      avg_days_owned: 'Avg. Days Owned',
       lowest_daily_title: 'Lowest Daily Cost',
       no_stats_yet: 'No statistics yet',
       category_breakdown: 'Assets by Category',
@@ -589,6 +651,15 @@
       default_currency: 'Currency',
       app_language: 'Language',
       lang_footnote: 'Language changes apply immediately.',
+      sec_appearance: 'Appearance & Font',
+      appearance_label: 'Appearance',
+      appearance_light: 'Light',
+      appearance_dark: 'Dark',
+      appearance_system: 'System',
+      font_label: 'Font',
+      font_sheet_title: 'Choose Font',
+      font_preview_sample: 'ItemLedger $1,280 · $16.50/day',
+      font_changed_toast: (name) => `Font changed to "${name}"`,
       sec_display: 'Display & Categories',
       show_search_btn: 'Show Search Button',
       sec_backup: 'Backup & Restore',
@@ -601,7 +672,7 @@
       update_found_toast: (v) => `New version v${v} found, updating...`,
       update_latest_toast: (v) => `Already up to date (v${v})`,
       update_failed_toast: 'Unable to check updates. Please check your connection.',
-      update_footnote: 'Queries uncached version.json directly and clears Service Worker caches automatically when a newer version is available.',
+      update_footnote: 'Updates only refresh app caches — your saved items, subscriptions, categories, and settings remain intact.',
       pwa_tip_title: 'Add to iPhone Home Screen',
       pwa_tip_desc: 'In Safari, tap Share and choose "Add to Home Screen" for full-screen offline access.',
       form_add_title: 'New Item',
@@ -616,12 +687,12 @@
       field_price: 'Purchase Price',
       field_price_ph: 'Enter amount',
       field_date: 'Purchase Date',
+      field_item_note: 'Note (optional)',
+      field_item_note_ph: 'e.g. Official store, 2-year warranty, gift',
+      meta_item_note: 'Note',
       sec_cat_icon: 'Category & Icon',
       field_custom_icon: 'Custom Icon (Emoji)',
       sec_color: 'Muted Label Color',
-      sec_goal: 'Daily Cost Goal',
-      field_target_daily: 'Target Daily Cost (optional)',
-      field_target_ph: 'e.g. 10.00',
       detail_title: 'Item Details',
       metric_price: 'Price',
       metric_daily: 'Daily Cost',
@@ -663,6 +734,8 @@
     settings: {
       currencyCode: 'TWD',
       appLanguage: '繁體中文',
+      appearance: 'light',
+      fontFamily: 'system',
       showSearchButton: true
     },
     home: {
@@ -766,6 +839,9 @@
       case 'quarterly':
         d.setMonth(d.getMonth() + 3);
         break;
+      case 'semiannually':
+        d.setMonth(d.getMonth() + 6);
+        break;
       case 'yearly':
         d.setFullYear(d.getFullYear() + 1);
         break;
@@ -775,6 +851,123 @@
         break;
     }
     return d;
+  }
+
+  /* ----------------------------- Appearance & Font -------------------------- */
+  const darkMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function applyAppearance() {
+    const mode = state.settings.appearance || 'light';
+    const isDark = mode === 'dark' || (mode === 'system' && darkMediaQuery && darkMediaQuery.matches);
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#1A1917' : '#F5F1E8');
+    }
+  }
+
+  function applyFont() {
+    const fontId = state.settings.fontFamily || 'system';
+    if (fontId === 'system') {
+      delete document.documentElement.dataset.font;
+    } else {
+      document.documentElement.dataset.font = fontId;
+    }
+  }
+
+  function getSelectedFontOption() {
+    const id = state.settings.fontFamily || 'system';
+    return FONT_OPTIONS.find((f) => f.id === id) || FONT_OPTIONS[0];
+  }
+
+  /* ----------------------------- IndexedDB Mirror (Data Safety) ------------- */
+  const IDB_NAME = 'washi_item_ledger_db';
+  const IDB_STORE = 'kv';
+
+  function openLedgerIdb() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('No IDB'));
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function mirrorToIdb(key, value) {
+    openLedgerIdb()
+      .then((db) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(value, key);
+      })
+      .catch(() => {});
+  }
+
+  function readFromIdb(key) {
+    return openLedgerIdb()
+      .then(
+        (db) =>
+          new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(undefined);
+          })
+      )
+      .catch(() => undefined);
+  }
+
+  async function restoreFromIdbIfNeeded() {
+    // Only recover from IDB mirror if localStorage was unexpectedly cleared
+    let restored = false;
+    try {
+      if (!localStorage.getItem(STORAGE_ITEMS_KEY)) {
+        const items = await readFromIdb(STORAGE_ITEMS_KEY);
+        if (Array.isArray(items) && items.length > 0) {
+          state.items = items.map(normalizeItem);
+          localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(state.items));
+          restored = true;
+        }
+      }
+      if (!localStorage.getItem(STORAGE_SUBS_KEY)) {
+        const subs = await readFromIdb(STORAGE_SUBS_KEY);
+        if (Array.isArray(subs) && subs.length > 0) {
+          state.subscriptions = subs.map(normalizeSub);
+          localStorage.setItem(STORAGE_SUBS_KEY, JSON.stringify(state.subscriptions));
+          restored = true;
+        }
+      }
+      if (!localStorage.getItem(STORAGE_ITEM_CATS_KEY)) {
+        const cats = await readFromIdb(STORAGE_ITEM_CATS_KEY);
+        if (Array.isArray(cats) && cats.length > 0) {
+          state.itemCategories = normalizeCategoryList(cats, DEFAULT_ITEM_CATEGORIES);
+          localStorage.setItem(STORAGE_ITEM_CATS_KEY, JSON.stringify(state.itemCategories));
+          restored = true;
+        }
+      }
+      if (!localStorage.getItem(STORAGE_SUB_CATS_KEY)) {
+        const scats = await readFromIdb(STORAGE_SUB_CATS_KEY);
+        if (Array.isArray(scats) && scats.length > 0) {
+          state.subCategories = normalizeCategoryList(scats, DEFAULT_SUB_CATEGORIES);
+          localStorage.setItem(STORAGE_SUB_CATS_KEY, JSON.stringify(state.subCategories));
+          restored = true;
+        }
+      }
+      if (!localStorage.getItem(STORAGE_SETTINGS_KEY)) {
+        const s = await readFromIdb(STORAGE_SETTINGS_KEY);
+        if (s && typeof s === 'object') {
+          state.settings = { ...state.settings, ...s };
+          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
+          applyAppearance();
+          applyFont();
+          restored = true;
+        }
+      }
+    } catch (_) {}
+    if (restored) renderAll();
   }
 
   function sanitizeAiIcon(raw) {
@@ -1171,20 +1364,11 @@ Strict style rules:
     const daysOwned = Math.max(1, diffCalendarDays(purchaseDate, effectiveEnd) + 1);
     const price = Number(item.price) || 0;
     const dailyCost = price / daysOwned;
-    const target = item.targetDailyCost != null && item.targetDailyCost > 0 ? Number(item.targetDailyCost) : null;
-    const isGoalReached = target !== null && dailyCost <= target;
-    let remainingDaysToGoal = 0;
-    if (target !== null && !isGoalReached && isInUse) {
-      const neededTotalDays = Math.ceil(price / target);
-      remainingDaysToGoal = Math.max(1, neededTotalDays - daysOwned);
-    }
 
     return {
       isInUse,
       daysOwned,
-      dailyCost,
-      isGoalReached,
-      remainingDaysToGoal
+      dailyCost
     };
   }
 
@@ -1198,6 +1382,9 @@ Strict style rules:
         break;
       case 'quarterly':
         monthlyEquivalent = price / 3;
+        break;
+      case 'semiannually':
+        monthlyEquivalent = price / 6;
         break;
       case 'yearly':
         monthlyEquivalent = price / 12;
@@ -1214,7 +1401,6 @@ Strict style rules:
     const baseDate = startOfLocalDay(sub.purchaseDate || sub.nextBillingDate || new Date());
     let nextDate = baseDate;
     if (baseDate.getTime() === today.getTime()) {
-      // Bought today -> next renewal is 1 billing cycle from today
       nextDate = addCycleToDate(baseDate, sub.billingCycle);
     } else {
       let guard = 0;
@@ -1238,6 +1424,7 @@ Strict style rules:
     switch (cycle) {
       case 'weekly': return t('per_week');
       case 'quarterly': return t('per_quarter');
+      case 'semiannually': return t('per_semiannually');
       case 'yearly': return t('per_year');
       case 'monthly':
       default: return t('per_month');
@@ -1250,7 +1437,6 @@ Strict style rules:
 
   /* ----------------------------- Persistence -------------------------------- */
   function normalizeItem(raw) {
-    const targetRaw = raw.targetDailyCost != null ? raw.targetDailyCost : raw.targetCostPerUse;
     const isInUse = raw.isInUse !== undefined ? Boolean(raw.isInUse) : true;
     return {
       id: typeof raw.id === 'string' && raw.id ? raw.id : generateUUID(),
@@ -1263,13 +1449,14 @@ Strict style rules:
       purchaseDate: raw.purchaseDate ? new Date(raw.purchaseDate).toISOString() : new Date().toISOString(),
       isInUse,
       endDate: !isInUse && raw.endDate ? new Date(raw.endDate).toISOString() : null,
-      targetDailyCost: targetRaw != null && Number(targetRaw) > 0 ? Number(targetRaw) : null
+      note: String(raw.note || '').trim()
     };
   }
 
   function normalizeSub(raw) {
     const cycle = BILLING_CYCLES.includes(raw.billingCycle) ? raw.billingCycle : 'monthly';
     const rawDate = raw.purchaseDate || raw.nextBillingDate;
+    const isActive = raw.isActive !== undefined ? Boolean(raw.isActive) : true;
     return {
       id: typeof raw.id === 'string' && raw.id ? raw.id : generateUUID(),
       name: String(raw.name || '').trim() || 'Untitled',
@@ -1280,7 +1467,8 @@ Strict style rules:
       aiIcon: sanitizeAiIcon(raw.aiIcon),
       colorHex: safeHex(raw.colorHex),
       purchaseDate: rawDate ? new Date(rawDate).toISOString() : new Date().toISOString(),
-      isActive: raw.isActive !== undefined ? Boolean(raw.isActive) : true,
+      isActive,
+      endDate: !isActive && raw.endDate ? new Date(raw.endDate).toISOString() : null,
       note: String(raw.note || '').trim(),
       createdAt: raw.createdAt ? new Date(raw.createdAt).toISOString() : new Date().toISOString()
     };
@@ -1338,10 +1526,12 @@ Strict style rules:
 
   function saveItems() {
     try { localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(state.items)); } catch (_) {}
+    mirrorToIdb(STORAGE_ITEMS_KEY, state.items);
   }
 
   function saveSubscriptions() {
     try { localStorage.setItem(STORAGE_SUBS_KEY, JSON.stringify(state.subscriptions)); } catch (_) {}
+    mirrorToIdb(STORAGE_SUBS_KEY, state.subscriptions);
   }
 
   function saveCategories() {
@@ -1349,10 +1539,13 @@ Strict style rules:
       localStorage.setItem(STORAGE_ITEM_CATS_KEY, JSON.stringify(state.itemCategories));
       localStorage.setItem(STORAGE_SUB_CATS_KEY, JSON.stringify(state.subCategories));
     } catch (_) {}
+    mirrorToIdb(STORAGE_ITEM_CATS_KEY, state.itemCategories);
+    mirrorToIdb(STORAGE_SUB_CATS_KEY, state.subCategories);
   }
 
   function saveSettings() {
     try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings)); } catch (_) {}
+    mirrorToIdb(STORAGE_SETTINGS_KEY, state.settings);
   }
 
   function addCategory(kind, name) {
@@ -1396,7 +1589,7 @@ Strict style rules:
         purchaseDate: daysAgo(210),
         isInUse: true,
         endDate: null,
-        targetDailyCost: 180
+        note: 'Apple 官網購入，含 AppleCare+'
       },
       {
         id: generateUUID(),
@@ -1409,7 +1602,7 @@ Strict style rules:
         purchaseDate: daysAgo(320),
         isInUse: true,
         endDate: null,
-        targetDailyCost: 30
+        note: 'USB-C 版本'
       },
       {
         id: generateUUID(),
@@ -1422,7 +1615,7 @@ Strict style rules:
         purchaseDate: daysAgo(95),
         isInUse: true,
         endDate: null,
-        targetDailyCost: 40
+        note: ''
       },
       {
         id: generateUUID(),
@@ -1435,7 +1628,7 @@ Strict style rules:
         purchaseDate: daysAgo(140),
         isInUse: true,
         endDate: null,
-        targetDailyCost: 20
+        note: ''
       }
     ];
     state.items.push(...samples);
@@ -1539,6 +1732,8 @@ Strict style rules:
     globe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"></path></svg>`,
     tag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>`,
     sparkle: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z"/></svg>`,
+    moonSun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`,
+    fontAa: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>`,
     upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>`,
     download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`,
     refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>`,
@@ -1593,7 +1788,10 @@ Strict style rules:
     const q = state.home.searchText.trim().toLowerCase();
     if (q) {
       list = list.filter(
-        (i) => i.name.toLowerCase().includes(q) || i.category.toLowerCase().includes(q)
+        (i) =>
+          i.name.toLowerCase().includes(q) ||
+          i.category.toLowerCase().includes(q) ||
+          (i.note && i.note.toLowerCase().includes(q))
       );
     }
 
@@ -1602,11 +1800,20 @@ Strict style rules:
       case 'priceDesc':
         sorted.sort((a, b) => b.price - a.price);
         break;
+      case 'priceAsc':
+        sorted.sort((a, b) => a.price - b.price);
+        break;
+      case 'dailyCostDesc':
+        sorted.sort((a, b) => getItemMetrics(b).dailyCost - getItemMetrics(a).dailyCost);
+        break;
       case 'dailyCostAsc':
         sorted.sort((a, b) => getItemMetrics(a).dailyCost - getItemMetrics(b).dailyCost);
         break;
       case 'daysOwnedDesc':
         sorted.sort((a, b) => getItemMetrics(b).daysOwned - getItemMetrics(a).daysOwned);
+        break;
+      case 'daysOwnedAsc':
+        sorted.sort((a, b) => getItemMetrics(a).daysOwned - getItemMetrics(b).daysOwned);
         break;
       case 'newest':
       default:
@@ -1698,7 +1905,6 @@ Strict style rules:
               <div class="item-title-line">
                 <span class="item-name">${escHtml(item.name)}</span>
                 ${!m.isInUse ? `<span class="paused-badge">${escHtml(t('item_stopped'))}</span>` : ''}
-                ${m.isGoalReached ? `<span class="goal-badge">✓ ${escHtml(t('goal_reached_badge'))}</span>` : ''}
               </div>
               <div class="item-price">${escHtml(formatWhole(item.price))}</div>
               <div class="item-sub">${escHtml(formatDecimal(m.dailyCost))}${escHtml(t('per_day'))}</div>
@@ -1765,6 +1971,15 @@ Strict style rules:
     switch (state.subs.sortOption) {
       case 'monthlyDesc':
         sorted.sort((a, b) => getSubMetrics(b).monthlyEquivalent - getSubMetrics(a).monthlyEquivalent);
+        break;
+      case 'monthlyAsc':
+        sorted.sort((a, b) => getSubMetrics(a).monthlyEquivalent - getSubMetrics(b).monthlyEquivalent);
+        break;
+      case 'priceDesc':
+        sorted.sort((a, b) => b.price - a.price);
+        break;
+      case 'priceAsc':
+        sorted.sort((a, b) => a.price - b.price);
         break;
       case 'newest':
         sorted.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -1852,7 +2067,9 @@ Strict style rules:
       for (const sub of filtered) {
         const m = getSubMetrics(sub);
         const renewalText = !sub.isActive
-          ? t('sub_paused')
+          ? sub.endDate
+            ? t('sub_ended_on', formatDisplayDate(sub.endDate))
+            : t('sub_paused')
           : m.daysUntilRenewal === 0
             ? t('sub_due_today')
             : t('sub_due_in', m.daysUntilRenewal);
@@ -1916,7 +2133,10 @@ Strict style rules:
   /* ----------------------------- Render Stats (Items Only) ------------------ */
   function renderStats() {
     const items = state.items;
-    const achievedGoalCount = items.filter((i) => getItemMetrics(i).isGoalReached).length;
+    const avgDaysOwned =
+      items.length > 0
+        ? Math.round(items.reduce((acc, i) => acc + getItemMetrics(i).daysOwned, 0) / items.length)
+        : 0;
 
     let lowestDailyItem = null;
     let lowestDailyVal = Infinity;
@@ -1968,10 +2188,10 @@ Strict style rules:
           </div>
           <div class="summary-col">
             <div class="summary-label">
-              <span style="color: var(--accent-sage); display:inline-flex;">${ICONS.sealCheck}</span>
-              <span>${escHtml(t('achieved_goals'))}</span>
+              <span style="color: var(--accent-sage); display:inline-flex;">${ICONS.calendar}</span>
+              <span>${escHtml(t('avg_days_owned'))}</span>
             </div>
-            <div class="summary-value">${achievedGoalCount === 0 ? '—' : achievedGoalCount}</div>
+            <div class="summary-value">${items.length === 0 ? '—' : `${avgDaysOwned.toLocaleString('en-US')} ${escHtml(t('days_unit'))}`}</div>
           </div>
         </div>
       </div>
@@ -2098,6 +2318,26 @@ Strict style rules:
       </div>
       <div class="settings-footnote">${escHtml(t('lang_footnote'))}</div>
 
+      <div class="settings-section-header">${escHtml(t('sec_appearance'))}</div>
+      <div class="washi-card pad-16" style="display:flex; flex-direction:column; gap:14px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="icon-badge" style="background-color: var(--accent-oat);">${ICONS.moonSun}</div>
+          <span class="settings-label">${escHtml(t('appearance_label'))}</span>
+        </div>
+        <div class="segmented-control" id="segAppearance">
+          <button type="button" class="segmented-option ${(s.appearance || 'light') === 'light' ? 'active' : ''}" data-appearance="light">${escHtml(t('appearance_light'))}</button>
+          <button type="button" class="segmented-option ${s.appearance === 'dark' ? 'active' : ''}" data-appearance="dark">${escHtml(t('appearance_dark'))}</button>
+          <button type="button" class="segmented-option ${s.appearance === 'system' ? 'active' : ''}" data-appearance="system">${escHtml(t('appearance_system'))}</button>
+        </div>
+        <div class="settings-divider"></div>
+        <button type="button" class="settings-row" id="btnFontPicker" style="padding:2px 0 0;">
+          <div class="icon-badge" style="background-color: var(--accent-slate);">${ICONS.fontAa}</div>
+          <span class="settings-label">${escHtml(t('font_label'))}</span>
+          <span class="version-pill">${escHtml(getSelectedFontOption().name)}</span>
+          <span style="width:16px; height:16px; color:var(--text-secondary); display:inline-flex;">${ICONS.chevronRight}</span>
+        </button>
+      </div>
+
       <div class="settings-section-header">${escHtml(t('sec_ai'))}</div>
       <div class="washi-card pad-16">
         <button type="button" class="settings-row" id="btnAiSettings" style="padding:0;">
@@ -2180,6 +2420,16 @@ Strict style rules:
       renderAll();
     });
 
+    document.querySelectorAll('#segAppearance .segmented-option').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.settings.appearance = btn.dataset.appearance;
+        applyAppearance();
+        saveSettings();
+        renderSettings();
+      });
+    });
+
+    document.getElementById('btnFontPicker')?.addEventListener('click', openFontPickerSheet);
     document.getElementById('btnAiSettings')?.addEventListener('click', openAiKeySheet);
     document.getElementById('btnCatManager')?.addEventListener('click', () => openCategoryManagerSheet('item'));
 
@@ -2210,6 +2460,57 @@ Strict style rules:
     renderSubs();
     renderStats();
     renderSettings();
+  }
+
+  /* ----------------------------- Font Picker Sheet -------------------------- */
+  function openFontPickerSheet() {
+    state.sheet = { type: 'font-picker' };
+    const currentId = state.settings.fontFamily || 'system';
+
+    el.sheetContainer.innerHTML = `
+      <div class="sheet-header">
+        <button type="button" class="sheet-action-btn" id="btnSheetClose">${escHtml(t('close'))}</button>
+        <h2 class="sheet-title">${escHtml(t('font_sheet_title'))}</h2>
+        <span style="width:40px;"></span>
+      </div>
+      <div class="sheet-body">
+        <div class="font-option-list">
+          ${FONT_OPTIONS.map(
+            (f) => `
+              <button type="button" class="font-option-card ${f.id === currentId ? 'active' : ''}" data-font-id="${escHtml(f.id)}">
+                <div class="font-option-head">
+                  <div>
+                    <div class="font-option-title">${escHtml(f.name)}</div>
+                    <div class="font-option-sub">${escHtml(f.desc)}</div>
+                  </div>
+                  ${f.id === currentId ? ICONS.check : ''}
+                </div>
+                <div class="font-preview-sample" ${f.id === currentId ? `style="font-family: ${f.cssFamily};"` : ''}>
+                  ${escHtml(t('font_preview_sample'))}
+                </div>
+              </button>
+            `
+          ).join('')}
+        </div>
+      </div>
+    `;
+
+    el.sheetBackdrop.classList.remove('hidden');
+    el.sheetContainer.classList.remove('hidden');
+
+    document.getElementById('btnSheetClose')?.addEventListener('click', closeSheet);
+    el.sheetContainer.querySelectorAll('[data-font-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chosenId = btn.dataset.fontId;
+        state.settings.fontFamily = chosenId;
+        applyFont();
+        saveSettings();
+        const opt = getSelectedFontOption();
+        closeSheet();
+        renderSettings();
+        showToast(t('font_changed_toast', opt.name));
+      });
+    });
   }
 
   /* ----------------------------- AI Key Settings Sheet ---------------------- */
@@ -2378,6 +2679,12 @@ Strict style rules:
         renderSettings();
         showToast(msg, 3500);
 
+        // Ensure all user data is flushed to both localStorage & IndexedDB before reload
+        saveItems();
+        saveSubscriptions();
+        saveCategories();
+        saveSettings();
+
         if ('serviceWorker' in navigator) {
           try {
             const regs = await navigator.serviceWorker.getRegistrations();
@@ -2385,10 +2692,11 @@ Strict style rules:
           } catch (_) {}
         }
 
+        // Only clear app asset caches (preserve persistent font cache & NEVER touch localStorage/IndexedDB)
         if ('caches' in window) {
           try {
             const keys = await caches.keys();
-            await Promise.all(keys.map((k) => caches.delete(k)));
+            await Promise.all(keys.filter((k) => k !== FONT_CACHE_NAME).map((k) => caches.delete(k)));
           } catch (_) {}
         }
 
@@ -2638,7 +2946,6 @@ Strict style rules:
           <div class="detail-pills">
             <span class="detail-pill">${escHtml(item.category)}</span>
             <span class="detail-pill ${m.isInUse ? 'reached' : ''}">${escHtml(m.isInUse ? t('item_in_use') : t('item_stopped'))}</span>
-            ${m.isGoalReached ? `<span class="detail-pill reached">✓ ${escHtml(t('goal_reached_badge'))}</span>` : ''}
           </div>
         </div>
 
@@ -2671,19 +2978,11 @@ Strict style rules:
               : ''
           }
           ${
-            item.targetDailyCost
+            item.note
               ? `<div class="detail-meta-row">
-                   <span>${escHtml(t('meta_target_daily'))}</span>
-                   <strong>${escHtml(formatDecimal(item.targetDailyCost))}${escHtml(t('per_day'))}</strong>
-                 </div>
-                 ${
-                   !m.isGoalReached && m.isInUse
-                     ? `<div class="detail-meta-row">
-                          <span>${escHtml(t('meta_goal_remain'))}</span>
-                          <strong>${escHtml(t('goal_remain_days', m.remainingDaysToGoal))}</strong>
-                        </div>`
-                     : ''
-                 }`
+                   <span>${escHtml(t('meta_item_note'))}</span>
+                   <strong style="max-width:65%; text-align:right;">${escHtml(item.note)}</strong>
+                 </div>`
               : ''
           }
         </div>
@@ -2737,7 +3036,7 @@ Strict style rules:
           purchaseDate: toDateInputValue(existing.purchaseDate),
           isInUse: existing.isInUse !== false,
           endDate: existing.endDate ? toDateInputValue(existing.endDate) : toDateInputValue(new Date().toISOString()),
-          targetDailyText: existing.targetDailyCost ? String(existing.targetDailyCost) : ''
+          note: existing.note || ''
         }
       : {
           name: '',
@@ -2749,7 +3048,7 @@ Strict style rules:
           purchaseDate: toDateInputValue(new Date().toISOString()),
           isInUse: true,
           endDate: toDateInputValue(new Date().toISOString()),
-          targetDailyText: ''
+          note: ''
         };
 
     const selectedSwatch =
@@ -2787,6 +3086,10 @@ Strict style rules:
           <div class="form-field ${draft.isInUse ? 'hidden' : ''}" id="endDateWrap">
             <label for="inpEndDate">${escHtml(t('field_end_date'))}</label>
             <input id="inpEndDate" class="form-input" type="date" value="${escHtml(draft.endDate)}" />
+          </div>
+          <div class="form-field">
+            <label for="inpItemNote">${escHtml(t('field_item_note'))}</label>
+            <input id="inpItemNote" class="form-input" type="text" value="${escHtml(draft.note)}" placeholder="${escHtml(t('field_item_note_ph'))}" />
           </div>
         </div>
 
@@ -2835,14 +3138,6 @@ Strict style rules:
           </div>
           ${renderSwatchGroupsHtml(draft.colorHex)}
         </div>
-
-        <div class="form-section-title">${escHtml(t('sec_goal'))}</div>
-        <div class="washi-card pad-16 form-group">
-          <div class="form-field">
-            <label for="inpTarget">${escHtml(t('field_target_daily'))}</label>
-            <input id="inpTarget" class="form-input" type="number" inputmode="decimal" min="0" step="any" value="${escHtml(draft.targetDailyText)}" placeholder="${escHtml(t('field_target_ph'))}" />
-          </div>
-        </div>
       </div>
     `;
 
@@ -2888,8 +3183,6 @@ Strict style rules:
     document.getElementById('btnFormSave')?.addEventListener('click', () => {
       const price = Number(draft.priceText);
       if (!draft.name.trim() || !(price > 0)) return;
-      const targetNum = Number(draft.targetDailyText);
-      const target = draft.targetDailyText.trim() !== '' && targetNum > 0 ? targetNum : null;
       const cleanCategory = draft.category.trim() || state.itemCategories[0] || t('uncategorized');
       const cleanIcon = draft.icon.trim() || '📦';
       const endDateIso = !draft.isInUse ? fromDateInputValue(draft.endDate || toDateInputValue(new Date().toISOString())) : null;
@@ -2909,7 +3202,7 @@ Strict style rules:
         existing.purchaseDate = fromDateInputValue(draft.purchaseDate);
         existing.isInUse = draft.isInUse;
         existing.endDate = endDateIso;
-        existing.targetDailyCost = target;
+        existing.note = draft.note.trim();
       } else {
         state.items.unshift({
           id: generateUUID(),
@@ -2922,7 +3215,7 @@ Strict style rules:
           purchaseDate: fromDateInputValue(draft.purchaseDate),
           isInUse: draft.isInUse,
           endDate: endDateIso,
-          targetDailyCost: target
+          note: draft.note.trim()
         });
       }
 
@@ -2957,8 +3250,8 @@ Strict style rules:
     document.getElementById('inpEndDate')?.addEventListener('change', (e) => {
       draft.endDate = e.target.value;
     });
-    document.getElementById('inpTarget')?.addEventListener('input', (e) => {
-      draft.targetDailyText = e.target.value;
+    document.getElementById('inpItemNote')?.addEventListener('input', (e) => {
+      draft.note = e.target.value;
     });
 
     el.sheetContainer.querySelectorAll('[data-swatch]').forEach((btn) => {
@@ -3026,10 +3319,17 @@ Strict style rules:
             <span>${escHtml(t('sub_meta_purchase_date'))}</span>
             <strong>${escHtml(formatDisplayDate(sub.purchaseDate))}</strong>
           </div>
-          <div class="detail-meta-row">
-            <span>${escHtml(t('sub_meta_next'))}</span>
-            <strong>${escHtml(renewalStr)}</strong>
-          </div>
+          ${
+            !sub.isActive && sub.endDate
+              ? `<div class="detail-meta-row">
+                   <span>${escHtml(t('sub_meta_end_date'))}</span>
+                   <strong>${escHtml(formatDisplayDate(sub.endDate))}</strong>
+                 </div>`
+              : `<div class="detail-meta-row">
+                   <span>${escHtml(t('sub_meta_next'))}</span>
+                   <strong>${escHtml(renewalStr)}</strong>
+                 </div>`
+          }
           <div class="detail-meta-row">
             <span>${escHtml(t('sub_meta_yearly'))}</span>
             <strong>${escHtml(formatWhole(m.yearlyEquivalent))}${escHtml(t('per_year'))}</strong>
@@ -3061,11 +3361,18 @@ Strict style rules:
     document.getElementById('btnSheetClose')?.addEventListener('click', closeSheet);
     document.getElementById('btnSheetEdit')?.addEventListener('click', () => openSubFormSheet(sub.id));
     document.getElementById('btnToggleSubActive')?.addEventListener('click', () => {
-      sub.isActive = !sub.isActive;
+      if (sub.isActive) {
+        sub.isActive = false;
+        sub.endDate = new Date().toISOString();
+        showToast(t('toast_sub_paused'));
+      } else {
+        sub.isActive = true;
+        sub.endDate = null;
+        showToast(t('toast_sub_resumed'));
+      }
       saveSubscriptions();
       renderAll();
       openSubDetailSheet(sub.id);
-      showToast(sub.isActive ? t('toast_sub_resumed') : t('toast_sub_paused'));
     });
     document.getElementById('btnDeleteSub')?.addEventListener('click', () => confirmDeleteSub(sub));
   }
@@ -3087,6 +3394,7 @@ Strict style rules:
           colorHex: existing.colorHex,
           purchaseDate: toDateInputValue(existing.purchaseDate),
           isActive: existing.isActive,
+          endDate: existing.endDate ? toDateInputValue(existing.endDate) : toDateInputValue(new Date().toISOString()),
           note: existing.note || ''
         }
       : {
@@ -3099,6 +3407,7 @@ Strict style rules:
           colorHex: '#A8BAC2',
           purchaseDate: toDateInputValue(new Date().toISOString()),
           isActive: true,
+          endDate: toDateInputValue(new Date().toISOString()),
           note: ''
         };
 
@@ -3145,6 +3454,10 @@ Strict style rules:
               <input type="checkbox" id="chkSubActive" ${draft.isActive ? 'checked' : ''} />
               <span class="ios-switch-slider"></span>
             </label>
+          </div>
+          <div class="form-field ${draft.isActive ? 'hidden' : ''}" id="subEndDateWrap">
+            <label for="inpSubEndDate">${escHtml(t('sub_field_end_date'))}</label>
+            <input id="inpSubEndDate" class="form-input" type="date" value="${escHtml(draft.endDate)}" />
           </div>
         </div>
 
@@ -3246,6 +3559,8 @@ Strict style rules:
         saveCategories();
       }
 
+      const endDateIso = !draft.isActive ? fromDateInputValue(draft.endDate || toDateInputValue(new Date().toISOString())) : null;
+
       if (existing) {
         existing.name = draft.name.trim();
         existing.price = price;
@@ -3256,6 +3571,7 @@ Strict style rules:
         existing.colorHex = safeHex(draft.colorHex);
         existing.purchaseDate = fromDateInputValue(draft.purchaseDate);
         existing.isActive = draft.isActive;
+        existing.endDate = endDateIso;
         existing.note = draft.note.trim();
       } else {
         state.subscriptions.unshift({
@@ -3269,6 +3585,7 @@ Strict style rules:
           colorHex: safeHex(draft.colorHex),
           purchaseDate: fromDateInputValue(draft.purchaseDate),
           isActive: draft.isActive,
+          endDate: endDateIso,
           note: draft.note.trim(),
           createdAt: new Date().toISOString()
         });
@@ -3297,6 +3614,16 @@ Strict style rules:
       draft.isActive = e.target.checked;
       const lbl = document.getElementById('lblSubActiveStatus');
       if (lbl) lbl.textContent = `${t('sub_field_active')}（${draft.isActive ? t('sub_active') : t('sub_paused')}）`;
+      const endWrap = document.getElementById('subEndDateWrap');
+      if (endWrap) endWrap.classList.toggle('hidden', draft.isActive);
+      if (!draft.isActive && !draft.endDate) {
+        draft.endDate = toDateInputValue(new Date().toISOString());
+        const endInp = document.getElementById('inpSubEndDate');
+        if (endInp) endInp.value = draft.endDate;
+      }
+    });
+    document.getElementById('inpSubEndDate')?.addEventListener('change', (e) => {
+      draft.endDate = e.target.value;
     });
 
     el.sheetContainer.querySelectorAll('#segSubCycle .segmented-option').forEach((btn) => {
@@ -3553,7 +3880,7 @@ Strict style rules:
     el.btnSort.addEventListener('click', (e) => {
       e.stopPropagation();
       if (state.activeTab === 'subs') {
-        const subSorts = ['renewalAsc', 'monthlyDesc', 'newest'];
+        const subSorts = ['renewalAsc', 'monthlyDesc', 'monthlyAsc', 'priceDesc', 'priceAsc', 'newest'];
         openPopover(
           el.btnSort,
           subSorts.map((key) => ({
@@ -3566,7 +3893,15 @@ Strict style rules:
           }))
         );
       } else {
-        const itemSorts = ['newest', 'priceDesc', 'dailyCostAsc', 'daysOwnedDesc'];
+        const itemSorts = [
+          'newest',
+          'priceDesc',
+          'priceAsc',
+          'dailyCostDesc',
+          'dailyCostAsc',
+          'daysOwnedDesc',
+          'daysOwnedAsc'
+        ];
         openPopover(
           el.btnSort,
           itemSorts.map((key) => ({
@@ -3629,7 +3964,23 @@ Strict style rules:
 
   /* ----------------------------- Boot --------------------------------------- */
   loadState();
+  applyAppearance();
+  applyFont();
+  if (darkMediaQuery) {
+    const onThemeChange = () => {
+      if (state.settings.appearance === 'system') applyAppearance();
+    };
+    if (typeof darkMediaQuery.addEventListener === 'function') {
+      darkMediaQuery.addEventListener('change', onThemeChange);
+    } else if (typeof darkMediaQuery.addListener === 'function') {
+      darkMediaQuery.addListener(onThemeChange);
+    }
+  }
   initListeners();
   renderAll();
+  restoreFromIdbIfNeeded();
+  if (navigator.storage && typeof navigator.storage.persist === 'function') {
+    navigator.storage.persist().catch(() => {});
+  }
   registerServiceWorker();
 })();
