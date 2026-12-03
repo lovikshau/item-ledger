@@ -11,8 +11,8 @@
   'use strict';
 
   /* ----------------------------- App Version -------------------------------- */
-  const APP_VERSION = '1.9';
-  const APP_UPDATED_AT = '2026-12-03T19:50:00+08:00';
+  const APP_VERSION = '2.0';
+  const APP_UPDATED_AT = '2026-12-03T20:15:00+08:00';
   const FONT_CACHE_NAME = 'item-ledger-fonts-v1';
 
   // Clean forced-reload query params from address bar on load
@@ -276,10 +276,28 @@
       sec_update: '版本與更新',
       check_update_btn: '檢查更新',
       checking_update: '正在檢查更新...',
+      clear_cache_btn: '清除快取',
+      clear_cache_title: '清除快取',
+      clear_cache_msg: '將清除所有字體與離線快取以釋放空間，不會影響手機內已儲存的物品、訂閱、分類與設定資料。',
+      clear_cache_confirm: '確定清除',
+      clear_cache_done: '已清除所有字體與離線快取（資料未受影響）',
       update_found_toast: (v) => `發現新版 v${v}，正在更新...`,
       update_latest_toast: (v) => `目前已是最新版本（v${v}）`,
       update_failed_toast: '無法連線檢查更新，請確認網路狀態。',
-      update_footnote: '更新只會重新載入程式快取，手機內已儲存的物品、訂閱、分類與設定資料皆會完整保留不受影響。',
+      update_footnote: '更新或清除快取皆只會處理程式與字體暫存，手機內已儲存的物品、訂閱、分類與設定資料皆會完整保留。',
+      // Extra Costs
+      extra_costs_title: '附加費用',
+      extra_costs_total: (val) => `總計 ${val}`,
+      extra_costs_add: '新增',
+      extra_costs_modal_title: '新增附加費用',
+      extra_costs_field_title: '標題',
+      extra_costs_field_title_ph: '例：保護貼、手機殼、維修費用等',
+      extra_costs_field_amount: '金額',
+      extra_costs_field_date: '購買日期',
+      extra_costs_incl_short: (val) => `含附加 ${val}`,
+      extra_costs_added_toast: '已新增附加費用',
+      metric_total_cost: '總花費',
+      meta_base_price: '物品原價',
       pwa_tip_title: '安裝到 iPhone 主畫面',
       pwa_tip_desc: '在 Safari 點擊下方「分享」按鈕，選擇「加入主畫面」，即可像原生 App 一樣全螢幕離線使用。',
       // Item Form & Detail
@@ -473,10 +491,27 @@
       sec_update: '版本与更新',
       check_update_btn: '检查更新',
       checking_update: '正在检查更新...',
+      clear_cache_btn: '清除缓存',
+      clear_cache_title: '清除缓存',
+      clear_cache_msg: '将清除所有字体与离线缓存以释放空间，不会影响手机内已保存的物品、订阅、分类与设置数据。',
+      clear_cache_confirm: '确定清除',
+      clear_cache_done: '已清除所有字体与离线缓存（数据未受影响）',
       update_found_toast: (v) => `发现新版 v${v}，正在更新...`,
       update_latest_toast: (v) => `目前已是最新版本（v${v}）`,
       update_failed_toast: '无法连接服务器检查更新，请确认网络状态。',
-      update_footnote: '更新只会重新载入程序缓存，手机内已保存的物品、订阅、分类与设置数据都会完整保留不受影响。',
+      update_footnote: '更新或清除缓存均只处理程序与字体暂存，手机内已保存的物品、订阅、分类与设置数据都会完整保留。',
+      extra_costs_title: '附加费用',
+      extra_costs_total: (val) => `总计 ${val}`,
+      extra_costs_add: '添加',
+      extra_costs_modal_title: '添加附加费用',
+      extra_costs_field_title: '标题',
+      extra_costs_field_title_ph: '例如：购买配件、维修费用等',
+      extra_costs_field_amount: '金额',
+      extra_costs_field_date: '购买日期',
+      extra_costs_incl_short: (val) => `含附加 ${val}`,
+      extra_costs_added_toast: '已添加附加费用',
+      metric_total_cost: '总花费',
+      meta_base_price: '物品原价',
       pwa_tip_title: '添加到 iPhone 主屏幕',
       pwa_tip_desc: '在 Safari 点击底部“分享”按钮，选择“添加到主屏幕”，即可全屏离线使用。',
       form_add_title: '新增物品',
@@ -669,10 +704,27 @@
       sec_update: 'Version & Updates',
       check_update_btn: 'Check for Updates',
       checking_update: 'Checking for updates...',
+      clear_cache_btn: 'Clear Cache',
+      clear_cache_title: 'Clear Cache',
+      clear_cache_msg: 'Clears all font and offline caches without touching your saved items, subscriptions, categories, or settings.',
+      clear_cache_confirm: 'Clear Cache',
+      clear_cache_done: 'Cleared all font & offline caches (data untouched)',
       update_found_toast: (v) => `New version v${v} found, updating...`,
       update_latest_toast: (v) => `Already up to date (v${v})`,
       update_failed_toast: 'Unable to check updates. Please check your connection.',
-      update_footnote: 'Updates only refresh app caches — your saved items, subscriptions, categories, and settings remain intact.',
+      update_footnote: 'Updates and cache clears never touch your saved items, subscriptions, categories, or settings.',
+      extra_costs_title: 'Extra Costs',
+      extra_costs_total: (val) => `Total ${val}`,
+      extra_costs_add: 'Add',
+      extra_costs_modal_title: 'Add Extra Cost',
+      extra_costs_field_title: 'Title',
+      extra_costs_field_title_ph: 'e.g. Case, screen protector, repair',
+      extra_costs_field_amount: 'Amount',
+      extra_costs_field_date: 'Purchase Date',
+      extra_costs_incl_short: (val) => `incl. ${val} extra`,
+      extra_costs_added_toast: 'Extra cost added',
+      metric_total_cost: 'Total Cost',
+      meta_base_price: 'Base Price',
       pwa_tip_title: 'Add to iPhone Home Screen',
       pwa_tip_desc: 'In Safari, tap Share and choose "Add to Home Screen" for full-screen offline access.',
       form_add_title: 'New Item',
@@ -1355,7 +1407,7 @@ Strict style rules:
     return `${getCurrencySymbol()}${formatted}`;
   }
 
-  /* ----------------------------- Item Metrics (Daily Only + End Date) ------- */
+  /* ----------------------------- Item Metrics (Daily Only + Extra Costs) ---- */
   function getItemMetrics(item) {
     const now = new Date();
     const purchaseDate = new Date(item.purchaseDate);
@@ -1363,11 +1415,16 @@ Strict style rules:
     const effectiveEnd = !isInUse && item.endDate ? new Date(item.endDate) : now;
     const daysOwned = Math.max(1, diffCalendarDays(purchaseDate, effectiveEnd) + 1);
     const price = Number(item.price) || 0;
-    const dailyCost = price / daysOwned;
+    const extras = Array.isArray(item.extraCosts) ? item.extraCosts : [];
+    const extraTotal = extras.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+    const totalCost = price + extraTotal;
+    const dailyCost = totalCost / daysOwned;
 
     return {
       isInUse,
       daysOwned,
+      extraTotal,
+      totalCost,
       dailyCost
     };
   }
@@ -1436,8 +1493,20 @@ Strict style rules:
   }
 
   /* ----------------------------- Persistence -------------------------------- */
+  function normalizeExtraCost(raw) {
+    return {
+      id: typeof raw.id === 'string' && raw.id ? raw.id : generateUUID(),
+      title: String(raw.title || '').trim() || '附加費用',
+      amount: Number(raw.amount) || 0,
+      date: raw.date ? new Date(raw.date).toISOString() : new Date().toISOString()
+    };
+  }
+
   function normalizeItem(raw) {
     const isInUse = raw.isInUse !== undefined ? Boolean(raw.isInUse) : true;
+    const extraCosts = Array.isArray(raw.extraCosts)
+      ? raw.extraCosts.filter((e) => e && Number(e.amount) > 0).map(normalizeExtraCost)
+      : [];
     return {
       id: typeof raw.id === 'string' && raw.id ? raw.id : generateUUID(),
       name: String(raw.name || '').trim() || 'Untitled',
@@ -1449,7 +1518,8 @@ Strict style rules:
       purchaseDate: raw.purchaseDate ? new Date(raw.purchaseDate).toISOString() : new Date().toISOString(),
       isInUse,
       endDate: !isInUse && raw.endDate ? new Date(raw.endDate).toISOString() : null,
-      note: String(raw.note || '').trim()
+      note: String(raw.note || '').trim(),
+      extraCosts
     };
   }
 
@@ -1737,6 +1807,7 @@ Strict style rules:
     upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>`,
     download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`,
     refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>`,
+    trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`,
     shareIos: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>`,
     pause: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`,
     play: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`
@@ -1791,17 +1862,18 @@ Strict style rules:
         (i) =>
           i.name.toLowerCase().includes(q) ||
           i.category.toLowerCase().includes(q) ||
-          (i.note && i.note.toLowerCase().includes(q))
+          (i.note && i.note.toLowerCase().includes(q)) ||
+          (Array.isArray(i.extraCosts) && i.extraCosts.some((e) => e.title.toLowerCase().includes(q)))
       );
     }
 
     const sorted = [...list];
     switch (state.home.sortOption) {
       case 'priceDesc':
-        sorted.sort((a, b) => b.price - a.price);
+        sorted.sort((a, b) => getItemMetrics(b).totalCost - getItemMetrics(a).totalCost);
         break;
       case 'priceAsc':
-        sorted.sort((a, b) => a.price - b.price);
+        sorted.sort((a, b) => getItemMetrics(a).totalCost - getItemMetrics(b).totalCost);
         break;
       case 'dailyCostDesc':
         sorted.sort((a, b) => getItemMetrics(b).dailyCost - getItemMetrics(a).dailyCost);
@@ -1825,7 +1897,7 @@ Strict style rules:
 
   function renderHome() {
     const filtered = getHomeFilteredItems();
-    const totalAssets = filtered.reduce((acc, i) => acc + i.price, 0);
+    const totalAssets = filtered.reduce((acc, i) => acc + getItemMetrics(i).totalCost, 0);
     // Ongoing daily cost counts items currently in use
     const estDailyCost = filtered
       .filter((i) => i.isInUse !== false)
@@ -1906,7 +1978,9 @@ Strict style rules:
                 <span class="item-name">${escHtml(item.name)}</span>
                 ${!m.isInUse ? `<span class="paused-badge">${escHtml(t('item_stopped'))}</span>` : ''}
               </div>
-              <div class="item-price">${escHtml(formatWhole(item.price))}</div>
+              <div class="item-price">
+                ${escHtml(formatWhole(m.totalCost))}${m.extraTotal > 0 ? ` <span style="font-size:12px; font-weight:500;">(${escHtml(t('extra_costs_incl_short', formatWhole(m.extraTotal)))})</span>` : ''}
+              </div>
               <div class="item-sub">${escHtml(formatDecimal(m.dailyCost))}${escHtml(t('per_day'))}</div>
             </div>
             <div class="item-metric">
@@ -2157,14 +2231,14 @@ Strict style rules:
       state.stats.selectedCategory === '__ALL__'
         ? items
         : items.filter((i) => i.category === state.stats.selectedCategory);
-    const scopedTotal = scopedItems.reduce((acc, i) => acc + i.price, 0);
+    const scopedTotal = scopedItems.reduce((acc, i) => acc + getItemMetrics(i).totalCost, 0);
 
     const grouped = new Map();
     for (const item of scopedItems) {
       if (!grouped.has(item.category)) {
         grouped.set(item.category, { category: item.category, amount: 0, colorHex: item.colorHex });
       }
-      grouped.get(item.category).amount += item.price;
+      grouped.get(item.category).amount += getItemMetrics(item).totalCost;
     }
     const breakdown = Array.from(grouped.values())
       .map((row) => ({
@@ -2381,12 +2455,17 @@ Strict style rules:
 
       <div class="settings-section-header">${escHtml(t('sec_update'))}</div>
       <div class="washi-card pad-16">
-        <button type="button" class="settings-row" id="btnCheckUpdate" style="padding:0;" ${state.updateCheck.checking ? 'disabled' : ''}>
+        <button type="button" class="settings-row" id="btnCheckUpdate" ${state.updateCheck.checking ? 'disabled' : ''}>
           <div class="icon-badge" style="background-color: var(--accent-lavender);">
             <span class="${state.updateCheck.checking ? 'spin-icon' : ''}" style="display:inline-flex;">${ICONS.refresh}</span>
           </div>
           <span class="settings-label">${escHtml(state.updateCheck.checking ? t('checking_update') : t('check_update_btn'))}</span>
           <span class="version-pill">v${escHtml(APP_VERSION)}</span>
+        </button>
+        <div class="settings-divider"></div>
+        <button type="button" class="settings-row" id="btnClearCache">
+          <div class="icon-badge" style="background-color: var(--accent-rose);">${ICONS.trash}</div>
+          <span class="settings-label">${escHtml(t('clear_cache_btn'))}</span>
         </button>
       </div>
       ${
@@ -2452,6 +2531,7 @@ Strict style rules:
     });
 
     document.getElementById('btnCheckUpdate')?.addEventListener('click', checkForUpdates);
+    document.getElementById('btnClearCache')?.addEventListener('click', confirmClearAllCaches);
   }
 
   function renderAll() {
@@ -2484,9 +2564,6 @@ Strict style rules:
                     <div class="font-option-sub">${escHtml(f.desc)}</div>
                   </div>
                   ${f.id === currentId ? ICONS.check : ''}
-                </div>
-                <div class="font-preview-sample" ${f.id === currentId ? `style="font-family: ${f.cssFamily};"` : ''}>
-                  ${escHtml(t('font_preview_sample'))}
                 </div>
               </button>
             `
@@ -2651,6 +2728,93 @@ Strict style rules:
         });
         renderList();
       });
+    });
+  }
+
+  /* ----------------------------- Clear All Caches (Data Safe) --------------- */
+  function confirmClearAllCaches() {
+    showDialog({
+      title: t('clear_cache_title'),
+      message: t('clear_cache_msg'),
+      cancelLabel: t('cancel'),
+      confirmLabel: t('clear_cache_confirm'),
+      onConfirm: async () => {
+        // Safely persist all user data before touching caches
+        saveItems();
+        saveSubscriptions();
+        saveCategories();
+        saveSettings();
+
+        if ('caches' in window) {
+          try {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          } catch (_) {}
+        }
+
+        try {
+          sessionStorage.removeItem('itemledger_skip_image_models');
+          sessionStorage.removeItem('itemledger_working_text_model');
+        } catch (_) {}
+
+        showToast(t('clear_cache_done'), 2800);
+      }
+    });
+  }
+
+  /* ----------------------------- Add Extra Cost Modal ----------------------- */
+  function openAddExtraCostDialog(onAdd) {
+    const todayStr = toDateInputValue(new Date().toISOString());
+    el.dialogBox.classList.add('form-dialog');
+    el.dialogBox.innerHTML = `
+      <h3 class="dialog-title">${escHtml(t('extra_costs_modal_title'))}</h3>
+      <div class="form-group" style="margin-bottom: 18px;">
+        <div class="form-field">
+          <label for="dlgExtraTitle">${escHtml(t('extra_costs_field_title'))}</label>
+          <input id="dlgExtraTitle" class="form-input" type="text" placeholder="${escHtml(t('extra_costs_field_title_ph'))}" />
+        </div>
+        <div class="form-field">
+          <label for="dlgExtraAmount">${escHtml(t('extra_costs_field_amount'))} (${escHtml(state.settings.currencyCode)})</label>
+          <input id="dlgExtraAmount" class="form-input" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" />
+        </div>
+        <div class="form-field">
+          <label for="dlgExtraDate">${escHtml(t('extra_costs_field_date'))}</label>
+          <input id="dlgExtraDate" class="form-input" type="date" value="${escHtml(todayStr)}" />
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="dialog-btn" id="dlgCancel">${escHtml(t('close'))}</button>
+        <button type="button" class="dialog-btn primary" id="dlgExtraConfirm" disabled>${escHtml(t('extra_costs_add'))}</button>
+      </div>
+    `;
+    el.dialogBackdrop.classList.remove('hidden');
+
+    const titleInp = document.getElementById('dlgExtraTitle');
+    const amountInp = document.getElementById('dlgExtraAmount');
+    const dateInp = document.getElementById('dlgExtraDate');
+    const confirmBtn = document.getElementById('dlgExtraConfirm');
+
+    const syncBtn = () => {
+      if (confirmBtn) {
+        confirmBtn.disabled = !(titleInp.value.trim().length > 0 && Number(amountInp.value) > 0);
+      }
+    };
+
+    titleInp?.addEventListener('input', syncBtn);
+    amountInp?.addEventListener('input', syncBtn);
+    document.getElementById('dlgCancel')?.addEventListener('click', closeDialog);
+    confirmBtn?.addEventListener('click', () => {
+      const title = titleInp.value.trim();
+      const amount = Number(amountInp.value);
+      if (!title || !(amount > 0)) return;
+      const entry = {
+        id: generateUUID(),
+        title,
+        amount,
+        date: fromDateInputValue(dateInp.value || todayStr)
+      };
+      closeDialog();
+      onAdd(entry);
     });
   }
 
@@ -2951,8 +3115,8 @@ Strict style rules:
 
         <div class="metrics-3col">
           <div class="washi-card pad-14 metric-box">
-            <span class="metric-box-label">${escHtml(t('metric_price'))}</span>
-            <span class="metric-box-val">${escHtml(formatWhole(item.price))}</span>
+            <span class="metric-box-label">${escHtml(m.extraTotal > 0 ? t('metric_total_cost') : t('metric_price'))}</span>
+            <span class="metric-box-val">${escHtml(formatWhole(m.totalCost))}</span>
           </div>
           <div class="washi-card pad-14 metric-box">
             <span class="metric-box-label">${escHtml(t('metric_daily'))}</span>
@@ -2965,6 +3129,14 @@ Strict style rules:
         </div>
 
         <div class="washi-card pad-16 detail-meta-list">
+          ${
+            m.extraTotal > 0
+              ? `<div class="detail-meta-row">
+                   <span>${escHtml(t('meta_base_price'))}</span>
+                   <strong>${escHtml(formatWhole(item.price))}</strong>
+                 </div>`
+              : ''
+          }
           <div class="detail-meta-row">
             <span>${escHtml(t('meta_purchase_date'))}</span>
             <strong>${escHtml(formatDisplayDate(item.purchaseDate))}</strong>
@@ -2987,6 +3159,38 @@ Strict style rules:
           }
         </div>
 
+        <div class="washi-card pad-16">
+          <div class="extra-cost-header">
+            <div class="extra-cost-title-wrap">
+              <span style="width:18px; height:18px; color:var(--accent-oat); display:inline-flex;">${ICONS.creditCard}</span>
+              <span class="extra-cost-title">${escHtml(t('extra_costs_title'))}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              ${m.extraTotal > 0 ? `<span class="extra-cost-total">${escHtml(t('extra_costs_total', formatWhole(m.extraTotal)))}</span>` : ''}
+              <button type="button" class="btn-pill-sm" id="btnDetailAddExtra">${escHtml(t('extra_costs_add'))}</button>
+            </div>
+          </div>
+          ${
+            Array.isArray(item.extraCosts) && item.extraCosts.length > 0
+              ? `<div class="extra-cost-list">
+                  ${item.extraCosts
+                    .map(
+                      (ec) => `
+                        <div class="extra-cost-row">
+                          <div class="extra-cost-info">
+                            <span class="extra-cost-name">${escHtml(ec.title)}</span>
+                            <span class="extra-cost-meta">${escHtml(formatWhole(ec.amount))} · ${escHtml(formatDisplayDate(ec.date))}</span>
+                          </div>
+                          <button type="button" class="cat-manage-del" data-detail-del-extra="${escHtml(ec.id)}">${escHtml(t('delete_short'))}</button>
+                        </div>
+                      `
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
+        </div>
+
         <button type="button" class="btn-secondary-full" id="btnToggleItemInUse">
           <span style="width:18px; height:18px; display:inline-flex;">${m.isInUse ? ICONS.pause : ICONS.play}</span>
           <span>${escHtml(m.isInUse ? t('item_stop_action') : t('item_resume_action'))}</span>
@@ -3003,6 +3207,25 @@ Strict style rules:
 
     document.getElementById('btnSheetClose')?.addEventListener('click', closeSheet);
     document.getElementById('btnSheetEdit')?.addEventListener('click', () => openItemFormSheet(item.id));
+    document.getElementById('btnDetailAddExtra')?.addEventListener('click', () => {
+      openAddExtraCostDialog((entry) => {
+        if (!Array.isArray(item.extraCosts)) item.extraCosts = [];
+        item.extraCosts.push(entry);
+        saveItems();
+        renderAll();
+        openItemDetailSheet(item.id);
+        showToast(t('extra_costs_added_toast'));
+      });
+    });
+    el.sheetContainer.querySelectorAll('[data-detail-del-extra]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const eid = btn.dataset.detailDelExtra;
+        item.extraCosts = (item.extraCosts || []).filter((e) => e.id !== eid);
+        saveItems();
+        renderAll();
+        openItemDetailSheet(item.id);
+      });
+    });
     document.getElementById('btnToggleItemInUse')?.addEventListener('click', () => {
       if (item.isInUse !== false) {
         item.isInUse = false;
@@ -3036,7 +3259,8 @@ Strict style rules:
           purchaseDate: toDateInputValue(existing.purchaseDate),
           isInUse: existing.isInUse !== false,
           endDate: existing.endDate ? toDateInputValue(existing.endDate) : toDateInputValue(new Date().toISOString()),
-          note: existing.note || ''
+          note: existing.note || '',
+          extraCosts: Array.isArray(existing.extraCosts) ? existing.extraCosts.map((e) => ({ ...e })) : []
         }
       : {
           name: '',
@@ -3048,7 +3272,8 @@ Strict style rules:
           purchaseDate: toDateInputValue(new Date().toISOString()),
           isInUse: true,
           endDate: toDateInputValue(new Date().toISOString()),
-          note: ''
+          note: '',
+          extraCosts: []
         };
 
     const selectedSwatch =
@@ -3091,6 +3316,17 @@ Strict style rules:
             <label for="inpItemNote">${escHtml(t('field_item_note'))}</label>
             <input id="inpItemNote" class="form-input" type="text" value="${escHtml(draft.note)}" placeholder="${escHtml(t('field_item_note_ph'))}" />
           </div>
+        </div>
+
+        <div class="washi-card pad-16">
+          <div class="extra-cost-header">
+            <div class="extra-cost-title-wrap">
+              <span class="extra-cost-title">${escHtml(t('extra_costs_title'))}</span>
+              <span class="extra-cost-total" id="formExtraTotalLabel"></span>
+            </div>
+            <button type="button" class="btn-pill-sm" id="btnFormAddExtra">${escHtml(t('extra_costs_add'))}</button>
+          </div>
+          <div class="extra-cost-list" id="formExtraCostList"></div>
         </div>
 
         <div class="form-section-title">${escHtml(t('sec_cat_icon'))}</div>
@@ -3174,6 +3410,51 @@ Strict style rules:
       syncVisualFn: syncVisualSelection
     });
 
+    const renderFormExtraCosts = () => {
+      const listEl = document.getElementById('formExtraCostList');
+      const totalEl = document.getElementById('formExtraTotalLabel');
+      const sum = draft.extraCosts.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+      if (totalEl) totalEl.textContent = sum > 0 ? t('extra_costs_total', formatWhole(sum)) : '';
+      if (!listEl) return;
+      if (draft.extraCosts.length === 0) {
+        listEl.innerHTML = '';
+        listEl.style.marginTop = '0';
+        return;
+      }
+      listEl.style.marginTop = '10px';
+      listEl.innerHTML = draft.extraCosts
+        .map(
+          (ec) => `
+            <div class="extra-cost-row">
+              <div class="extra-cost-info">
+                <span class="extra-cost-name">${escHtml(ec.title)}</span>
+                <span class="extra-cost-meta">${escHtml(formatWhole(ec.amount))} · ${escHtml(formatDisplayDate(ec.date))}</span>
+              </div>
+              <button type="button" class="cat-manage-del" data-form-del-extra="${escHtml(ec.id)}">${escHtml(t('delete_short'))}</button>
+            </div>
+          `
+        )
+        .join('');
+
+      listEl.querySelectorAll('[data-form-del-extra]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const eid = btn.dataset.formDelExtra;
+          draft.extraCosts = draft.extraCosts.filter((e) => e.id !== eid);
+          renderFormExtraCosts();
+        });
+      });
+    };
+
+    renderFormExtraCosts();
+
+    document.getElementById('btnFormAddExtra')?.addEventListener('click', () => {
+      openAddExtraCostDialog((entry) => {
+        draft.extraCosts.push(entry);
+        renderFormExtraCosts();
+        showToast(t('extra_costs_added_toast'));
+      });
+    });
+
     const updateSaveDisabled = () => {
       const btn = document.getElementById('btnFormSave');
       if (btn) btn.disabled = !(draft.name.trim().length > 0 && Number(draft.priceText) > 0);
@@ -3203,6 +3484,7 @@ Strict style rules:
         existing.isInUse = draft.isInUse;
         existing.endDate = endDateIso;
         existing.note = draft.note.trim();
+        existing.extraCosts = draft.extraCosts.map((e) => ({ ...e }));
       } else {
         state.items.unshift({
           id: generateUUID(),
@@ -3215,7 +3497,8 @@ Strict style rules:
           purchaseDate: fromDateInputValue(draft.purchaseDate),
           isInUse: draft.isInUse,
           endDate: endDateIso,
-          note: draft.note.trim()
+          note: draft.note.trim(),
+          extraCosts: draft.extraCosts.map((e) => ({ ...e }))
         });
       }
 
@@ -3673,6 +3956,7 @@ Strict style rules:
 
   function closeDialog() {
     el.dialogBackdrop.classList.add('hidden');
+    el.dialogBox.classList.remove('form-dialog');
   }
 
   function confirmDeleteItem(item) {
