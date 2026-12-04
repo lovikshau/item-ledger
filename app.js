@@ -11,8 +11,8 @@
   'use strict';
 
   /* ----------------------------- App Version -------------------------------- */
-  const APP_VERSION = '2.0';
-  const APP_UPDATED_AT = '2026-12-03T20:15:00+08:00';
+  const APP_VERSION = '2.1';
+  const APP_UPDATED_AT = '2026-12-04T21:12:00+08:00';
   const FONT_CACHE_NAME = 'item-ledger-fonts-v1';
 
   // Clean forced-reload query params from address bar on load
@@ -788,7 +788,9 @@
       appLanguage: '繁體中文',
       appearance: 'light',
       fontFamily: 'system',
-      showSearchButton: true
+      showSearchButton: true,
+      homeSortOption: 'newest',
+      subsSortOption: 'renewalAsc'
     },
     home: {
       selectedCategory: '__ALL__',
@@ -1012,6 +1014,8 @@
         const s = await readFromIdb(STORAGE_SETTINGS_KEY);
         if (s && typeof s === 'object') {
           state.settings = { ...state.settings, ...s };
+          if (state.settings.homeSortOption) state.home.sortOption = state.settings.homeSortOption;
+          if (state.settings.subsSortOption) state.subs.sortOption = state.settings.subsSortOption;
           localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
           applyAppearance();
           applyFont();
@@ -1518,7 +1522,7 @@ Strict style rules:
       purchaseDate: raw.purchaseDate ? new Date(raw.purchaseDate).toISOString() : new Date().toISOString(),
       isInUse,
       endDate: !isInUse && raw.endDate ? new Date(raw.endDate).toISOString() : null,
-      note: String(raw.note || '').trim(),
+      note: String(raw.note || '').replace(/\r\n/g, '\n').trim(),
       extraCosts
     };
   }
@@ -1566,6 +1570,13 @@ Strict style rules:
         state.settings = { ...state.settings, ...parsed };
       }
     } catch (_) {}
+
+    if (state.settings.homeSortOption) {
+      state.home.sortOption = state.settings.homeSortOption;
+    }
+    if (state.settings.subsSortOption) {
+      state.subs.sortOption = state.settings.subsSortOption;
+    }
 
     try {
       const rawItems = localStorage.getItem(STORAGE_ITEMS_KEY);
@@ -3151,9 +3162,9 @@ Strict style rules:
           }
           ${
             item.note
-              ? `<div class="detail-meta-row">
-                   <span>${escHtml(t('meta_item_note'))}</span>
-                   <strong style="max-width:65%; text-align:right;">${escHtml(item.note)}</strong>
+              ? `<div class="detail-note-block">
+                   <span class="detail-note-label">${escHtml(t('meta_item_note'))}</span>
+                   <div class="detail-note-text">${escHtml(item.note)}</div>
                  </div>`
               : ''
           }
@@ -3314,7 +3325,7 @@ Strict style rules:
           </div>
           <div class="form-field">
             <label for="inpItemNote">${escHtml(t('field_item_note'))}</label>
-            <input id="inpItemNote" class="form-input" type="text" value="${escHtml(draft.note)}" placeholder="${escHtml(t('field_item_note_ph'))}" />
+            <textarea id="inpItemNote" class="form-textarea" rows="3" placeholder="${escHtml(t('field_item_note_ph'))}">${escHtml(draft.note)}</textarea>
           </div>
         </div>
 
@@ -4172,6 +4183,8 @@ Strict style rules:
             checked: state.subs.sortOption === key,
             onClick: () => {
               state.subs.sortOption = key;
+              state.settings.subsSortOption = key;
+              saveSettings();
               renderSubs();
             }
           }))
@@ -4193,6 +4206,8 @@ Strict style rules:
             checked: state.home.sortOption === key,
             onClick: () => {
               state.home.sortOption = key;
+              state.settings.homeSortOption = key;
+              saveSettings();
               renderHome();
             }
           }))
